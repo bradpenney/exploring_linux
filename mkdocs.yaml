@@ -86,21 +86,22 @@ plugins:
         - "efficiency/shell_shortcuts.md"
         - "efficiency/systemd.md"
         - "mastery/*"
-        # Old pre-overhaul directories — pending migration or deletion
+        # Old pre-overhaul directories — pending migration or deletion.
+        # essential_concepts/, getting_around/ (partial), scripting/, automation/,
+        # text_processing/ (partial) migrated to redirect stubs 2026-08-09 — see
+        # those directories for index.html stubs pointing to their live replacement.
         - "administering_linux/*"
-        - "automation/*"
         - "basic_toolset/*"
         - "development/*"
-        - "essential_concepts/*"
-        - "getting_around/*"
+        - "getting_around/generating_the_manual.md"
+        - "getting_around/using_the_command_line.md"
         - "level_1/*"
         - "level_2/*"
         - "level_3/*"
         - "level_4/*"
         - "level_5/*"
         - "level_6/*"
-        - "scripting/*"
-        - "text_processing/*"
+        - "text_processing/sed.md"
         - "tuning/*"
   - rss:
       match_path: ".*"
