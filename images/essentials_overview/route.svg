@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" width="900" height="260" role="img" font-family="IBM Plex Sans, Helvetica, Arial, sans-serif">
+<title>A route through the five Essentials categories in order: The Command Line, Users and Access, Text and Pipelines, System, and Bash Scripting. Each one unlocks the next.</title>
+<defs><radialGradient id="eball" cx="35%" cy="32%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="#cbd5e0"/><stop offset="1" stop-color="#4a5568"/></radialGradient><radialGradient id="vball" cx="35%" cy="32%" r="70%"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.45" stop-color="#f59e0b"/><stop offset="1" stop-color="#92400e"/></radialGradient><radialGradient id="core" cx="35%" cy="32%" r="70%"><stop offset="0" stop-color="#e2e8f0"/><stop offset="0.45" stop-color="#718096"/><stop offset="1" stop-color="#1a202c"/></radialGradient><radialGradient id="silverball" cx="35%" cy="32%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="#c0c6cf"/><stop offset="1" stop-color="#5a6270"/></radialGradient><radialGradient id="copperball" cx="35%" cy="32%" r="70%"><stop offset="0" stop-color="#ffd2b0"/><stop offset="0.45" stop-color="#c8733c"/><stop offset="1" stop-color="#5e2b10"/></radialGradient><radialGradient id="goldball" cx="35%" cy="32%" r="70%"><stop offset="0" stop-color="#fff3b0"/><stop offset="0.45" stop-color="#e6b422"/><stop offset="1" stop-color="#7a5a00"/></radialGradient><radialGradient id="alball" cx="35%" cy="32%" r="70%"><stop offset="0" stop-color="#f0f6ff"/><stop offset="0.45" stop-color="#a8b8cc"/><stop offset="1" stop-color="#4a5868"/></radialGradient><radialGradient id="glow" r="50%"><stop offset="0" stop-color="#f59e0b" stop-opacity="0.55"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient><linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d3748" stop-opacity="0.45"/><stop offset="1" stop-color="#1a202c" stop-opacity="0.15"/></linearGradient><linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.45"/><stop offset="0.45" stop-color="#ffffff" stop-opacity="0.05"/><stop offset="0.55" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.35"/></linearGradient><filter id="softglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f59e0b"/></marker></defs>
+<rect x="15" y="15" width="870" height="230" rx="14" fill="url(#panel)" stroke="#4a5568" stroke-opacity="0.6"/>
+<text x="450.0" y="48.0" font-size="16" fill="#fbbf24" text-anchor="middle" font-weight="bold">Five categories, in order: each one unlocks the next</text>
+<line x1="110.0" y1="140" x2="790.0" y2="140" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" stroke-opacity="0.7"/>
+<ellipse cx="110.0" cy="166.0" rx="18.0" ry="4.4" fill="#000" fill-opacity="0.35"/>
+<circle cx="110.0" cy="140" r="20" fill="#24547b" stroke="#4299e1" stroke-width="2.5"/>
+<circle cx="110.0" cy="140" r="20" fill="url(#gloss)" fill-opacity="0.8"/>
+<text x="110.0" y="186.0" font-size="13" fill="#e6e6e6" text-anchor="middle" font-weight="bold">The</text>
+<text x="110.0" y="203.0" font-size="13" fill="#e6e6e6" text-anchor="middle" font-weight="bold">Command Line</text>
+<ellipse cx="280.0" cy="166.0" rx="18.0" ry="4.4" fill="#000" fill-opacity="0.35"/>
+<circle cx="280.0" cy="140" r="20" fill="#574380" stroke="#9f7aea" stroke-width="2.5"/>
+<circle cx="280.0" cy="140" r="20" fill="url(#gloss)" fill-opacity="0.8"/>
+<text x="280.0" y="186.0" font-size="13" fill="#e6e6e6" text-anchor="middle" font-weight="bold">Users</text>
+<text x="280.0" y="203.0" font-size="13" fill="#e6e6e6" text-anchor="middle" font-weight="bold">&amp; Access</text>
+<ellipse cx="450.0" cy="166.0" rx="18.0" ry="4.4" fill="#000" fill-opacity="0.35"/>
+<circle cx="450.0" cy="140" r="20" fill="#1e615e" stroke="#38b2ac" stroke-width="2.5"/>
+<circle cx="450.0" cy="140" r="20" fill="url(#gloss)" fill-opacity="0.8"/>
+<text x="450.0" y="186.0" font-size="13" fill="#e6e6e6" text-anchor="middle" font-weight="bold">Text &amp;</text>
+<text x="450.0" y="203.0" font-size="13" fill="#e6e6e6" text-anchor="middle" font-weight="bold">Pipelines</text>
+<ellipse cx="620.0" cy="166.0" rx="18.0" ry="4.4" fill="#000" fill-opacity="0.35"/>
+<circle cx="620.0" cy="140" r="20" fill="#755619" stroke="#d69e2e" stroke-width="2.5"/>
+<circle cx="620.0" cy="140" r="20" fill="url(#gloss)" fill-opacity="0.8"/>
+<text x="620.0" y="186.0" font-size="13" fill="#e6e6e6" text-anchor="middle" font-weight="bold">System</text>
+<ellipse cx="790.0" cy="166.0" rx="18.0" ry="4.4" fill="#000" fill-opacity="0.35"/>
+<circle cx="790.0" cy="140" r="20" fill="#276642" stroke="#48bb78" stroke-width="2.5"/>
+<circle cx="790.0" cy="140" r="20" fill="url(#gloss)" fill-opacity="0.8"/>
+<text x="790.0" y="186.0" font-size="13" fill="#e6e6e6" text-anchor="middle" font-weight="bold">Bash</text>
+<text x="790.0" y="203.0" font-size="13" fill="#e6e6e6" text-anchor="middle" font-weight="bold">Scripting</text>
+</svg>
