@@ -21,19 +21,10 @@ This article is about read-only reconnaissance. Looking without modifying. Findi
 
 Here's your path to safely exploring a server:
 
-``` mermaid
-graph TD
-    A[Start: You're Logged In] --> B[List Directories<br/>ls, tree]
-    B --> C[Read Files<br/>cat, less, head, tail]
-    C --> D[Follow Logs<br/>tail -f]
-    D --> E[Understand Server<br/>Confident & Safe]
-
-    style A fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style B fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style C fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style D fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style E fill:#d69e2e,stroke:#cbd5e0,stroke-width:2px,color:#000
-```
+<figure markdown>
+![Two zones. Inside the read-only zone, which changes nothing: look at directories with ls -la and tree -L 2; read files with cat, less, head and tail; watch a log live with tail -f. Outside it, commands that change things and wait for later: rm, mv, cp, chmod and chown, systemctl restart, the vim and nano editors, the > and >> redirects, and sudo anything.](../images/safe_exploration/read_only_zone.svg){ width="900" }
+<figcaption>Everything on the left is safe to run anywhere. Everything on the right waits until you know the system.</figcaption>
+</figure>
 
 ---
 

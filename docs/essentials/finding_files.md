@@ -45,26 +45,12 @@ On Windows, you'd use File Explorer's search or the `where` command for executab
 
 ## Choosing the Right Tool
 
-``` mermaid
-graph TD
-    A[What are you looking for?] --> B{Is it an executable\nor command?}
-    B -->|Yes| C["which / type -a\nFinds binaries in PATH"]
-    B -->|No| D{Do you know\nthe file name?}
-    D -->|Yes, need speed| E["locate\nSearches a pre-built database"]
-    D -->|Yes, need precision| F["find -name\nLive filesystem search"]
-    D -->|No, but know other traits| G["find with filters\n-size, -mtime, -user, -type"]
-    D -->|No, but know the contents| H["grep -r\nSearch inside files"]
+The right search tool depends on what you already know about the file:
 
-    H --> I["See: grep article"]
-
-    style A fill:#d69e2e,stroke:#cbd5e0,stroke-width:2px,color:#000
-    style C fill:#2d3748,stroke:#68d391,stroke-width:2px,color:#fff
-    style E fill:#2d3748,stroke:#63b3ed,stroke-width:2px,color:#fff
-    style F fill:#2d3748,stroke:#fc8181,stroke-width:2px,color:#fff
-    style G fill:#2d3748,stroke:#fc8181,stroke-width:2px,color:#fff
-    style H fill:#2d3748,stroke:#718096,stroke-width:2px,color:#fff
-    style I fill:#1a202c,stroke:#718096,stroke-width:1px,color:#9ca3af
-```
+<figure markdown>
+![A decision fan for finding a file, by what you already know. It is a command: which or type -a, which search your PATH. Its name, and you need speed: locate, a pre-built database that can be stale. Its name, and you need precision: find -name, a live walk of the filesystem. Its size, age, owner or type: find with filters. Something it contains: grep -r, which searches inside files.](../images/finding_files/choose_tool.svg){ width="900" }
+<figcaption>Start from what you know; the tool follows.</figcaption>
+</figure>
 
 ---
 

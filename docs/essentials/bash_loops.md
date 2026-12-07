@@ -36,16 +36,10 @@ If you've ever run the same command against a list of servers one at a time, you
 
 ---
 
-```mermaid
-flowchart TD
-    Q{"Do you know the full<br/>list before looping?"}
-    Q -->|"Yes — an array, a glob,<br/>a range"| F["for loop"]
-    Q -->|"No — reading a stream,<br/>waiting on a condition"| W["while loop"]
-
-    style Q fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style F fill:#2f855a,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style W fill:#2f855a,stroke:#cbd5e0,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![A decision between loops: do you know the full list before you start? Yes, an array, a glob or a range: a for loop, one pass per item. No, you are reading a stream or waiting on a condition: a while loop, which runs until the input or the condition ends.](../images/bash_loops/for_or_while.svg){ width="900" }
+<figcaption>A known list means a for loop; a stream or a condition means a while loop.</figcaption>
+</figure>
 
 ## The for Loop
 

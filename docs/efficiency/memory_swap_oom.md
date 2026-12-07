@@ -51,24 +51,10 @@ dmesg -T | grep -i "killed process"
 
 That's not a crash. That's the kernel, on purpose, deciding your process had to die so something else (often the kernel itself) could keep running.
 
-``` mermaid
-graph TD
-    A["Memory pressure:\na process needs more RAM"] --> B{"Can page cache\nbe reclaimed cheaply?"}
-    B -->|Yes| C["Drop clean cache pages\nno swap needed"]
-    B -->|Not enough| D{"Is swap available\nand not yet full?"}
-    D -->|Yes| E["Swap out anonymous pages\n(rate set by vm.swappiness)"]
-    D -->|No| F["OOM killer:\npick a victim by oom_score"]
-    E -->|Still not enough| F
-    F --> G["Kill the process,\nreclaim its memory immediately"]
-
-    style A fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style B fill:#d69e2e,stroke:#cbd5e0,stroke-width:2px,color:#000
-    style C fill:#68d391,stroke:#cbd5e0,stroke-width:2px,color:#000
-    style D fill:#d69e2e,stroke:#cbd5e0,stroke-width:2px,color:#000
-    style E fill:#63b3ed,stroke:#cbd5e0,stroke-width:2px,color:#000
-    style F fill:#fc8181,stroke:#cbd5e0,stroke-width:2px,color:#000
-    style G fill:#c53030,stroke:#cbd5e0,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![When a process needs more RAM, the kernel escalates, cheapest first. 1, drop clean page cache, which can be re-read from disk later, nearly free. If that is not enough, 2, swap out anonymous pages, slower, with the eagerness set by vm.swappiness. If that is still not enough, 3, the OOM killer kills the process with the highest oom_score. The kill is a decision, not a crash.](../images/memory_swap_oom/escalation.svg){ width="900" }
+<figcaption>Cache first, swap second, a kill last.</figcaption>
+</figure>
 
 ## Where You Might Have Seen This
 

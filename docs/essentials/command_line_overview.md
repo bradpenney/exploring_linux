@@ -8,17 +8,10 @@ description: "Orient yourself in the Linux command line. Four articles covering 
 
 Before you can do anything useful on a Linux system, you need to know how to move, what you're looking at, and how to find things when you don't know where they are. These four articles build the mental model that everything else in Linux depends on.
 
-``` mermaid
-flowchart LR
-    A["Command Line\nFundamentals"] --> B["Filesystem\nHierarchy"]
-    B --> C["Finding Files"]
-    A --> D["Finding Help"]
-
-    style A fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style B fill:#2d3748,stroke:#63b3ed,stroke-width:2px,color:#fff
-    style C fill:#2d3748,stroke:#68d391,stroke-width:2px,color:#fff
-    style D fill:#2d3748,stroke:#63b3ed,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![The four Command Line articles as a route: Command Line Fundamentals leads to Filesystem Hierarchy and then Finding Files, and branches off to Finding Help.](../images/command_line_overview/route.svg){ width="900" }
+<figcaption>Fundamentals first; Finding Help can be read at any point after it.</figcaption>
+</figure>
 
 <div class="grid cards" markdown>
 

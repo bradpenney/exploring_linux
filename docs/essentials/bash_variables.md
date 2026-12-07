@@ -108,17 +108,10 @@ logger "${log_message}"  # (2)!
 
 In any running script, variables arrive from three sources. Knowing the source is the fastest way to debug a variable that isn't what you expect.
 
-```mermaid
-flowchart LR
-    A["Your script<br/>declared with name=value"] --> S["Variables visible<br/>inside this script"]
-    B["The environment<br/>$HOME, $USER, exported vars"] --> S
-    C["Bash itself<br/>$0, $$, $?"] --> S
-
-    style A fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style B fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style C fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style S fill:#2f855a,stroke:#cbd5e0,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![Three sources feed the variables visible inside a script: your script, declared with name=value; the environment, such as $HOME, $USER and exported variables; and Bash itself, such as $0, $$ and $?. Debugging a variable starts with asking which source it came from.](../images/bash_variables/three_sources.svg){ width="900" }
+<figcaption>Script, environment, or Bash itself: every variable has one origin.</figcaption>
+</figure>
 
 **1. Your script** — Variables you declare yourself. Use these for any value you compute, configure, or reference more than once:
 

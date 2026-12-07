@@ -57,17 +57,10 @@ Redirection (`>`, `>>`, `2>`) is the command-line equivalent of writing to a fil
 
 Every process in Linux has three data channels open by default:
 
-``` mermaid
-graph LR
-    STDIN["📥 stdin (0)\nStandard Input\n← Keyboard or pipe"] --> PROCESS["⚙️ Command\nor Process"]
-    PROCESS --> STDOUT["📤 stdout (1)\nStandard Output\n→ Screen or redirect"]
-    PROCESS --> STDERR["⚠️ stderr (2)\nStandard Error\n→ Screen or redirect"]
-
-    style STDIN fill:#2d3748,stroke:#63b3ed,stroke-width:2px,color:#fff
-    style PROCESS fill:#d69e2e,stroke:#cbd5e0,stroke-width:2px,color:#000
-    style STDOUT fill:#2d3748,stroke:#68d391,stroke-width:2px,color:#fff
-    style STDERR fill:#2d3748,stroke:#fc8181,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![A command with its three standard streams. stdin, file descriptor 0, reads from the keyboard or a pipe and can be redirected with < input.txt. stdout, 1, goes to the screen or a pipe and can be redirected with > out.txt. stderr, 2, goes to the screen even when stdout is piped, and can be redirected with 2> err.log. All three at once: command < input.txt > out.txt 2> err.log.](../images/pipes_and_redirection/three_streams.svg){ width="900" }
+<figcaption>Three numbered streams; redirection re-points any of them.</figcaption>
+</figure>
 
 | Stream | Number | Default | What Goes Here |
 |--------|--------|---------|----------------|

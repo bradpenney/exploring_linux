@@ -39,17 +39,10 @@ This article closes that gap. The engineers who navigate Linux efficiently aren'
 
 Before you can get fast, you need to understand what you're actually typing. Most Linux commands follow this structure:
 
-```mermaid
-graph LR
-    A["⚙️ COMMAND\nls"] --> D["📤 Output"]
-    B["🔧 OPTIONS\n-l -h"] --> D
-    C["📁 ARGUMENT\n/var/log"] --> D
-
-    style A fill:#2d3748,stroke:#d69e2e,stroke-width:2px,color:#fff
-    style B fill:#2d3748,stroke:#68d391,stroke-width:2px,color:#fff
-    style C fill:#2d3748,stroke:#63b3ed,stroke-width:2px,color:#fff
-    style D fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![The command line ls -l -h /var/log split into its three parts: the command, ls, is what to run; the options, -l -h, are how to run it, here long format with human-readable sizes; the argument, /var/log, is what to run it on. Together they produce the output. Options usually start with a dash; arguments usually name a thing.](../images/command_line_fundamentals/anatomy.svg){ width="900" }
+<figcaption>Command, options, argument: the same shape for nearly every tool.</figcaption>
+</figure>
 
 ``` bash title="Command Anatomy in Practice"
 ls -lh /var/log

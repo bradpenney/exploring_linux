@@ -60,28 +60,10 @@ When you run a command, Linux creates a **process** — an isolated instance of 
 - An **owner**: the user whose permissions it runs with
 - A **state**: running, sleeping, stopped, or zombie
 
-``` mermaid
-graph TD
-    INIT["🔵 systemd (PID 1)\nThe init process — parent of all others"]
-    SSHD["sshd (PID 892)\nSSH daemon"]
-    BASH["bash (PID 1234)\nYour login shell"]
-    CMD["ls (PID 1235)\nCommand you ran"]
-    NGINX["nginx master (PID 445)\nWeb server"]
-    WORKER["nginx worker (PID 446)\nHandles requests"]
-
-    INIT --> SSHD
-    INIT --> NGINX
-    SSHD --> BASH
-    BASH --> CMD
-    NGINX --> WORKER
-
-    style INIT fill:#d69e2e,stroke:#cbd5e0,stroke-width:2px,color:#000
-    style SSHD fill:#2d3748,stroke:#63b3ed,stroke-width:2px,color:#fff
-    style BASH fill:#2d3748,stroke:#63b3ed,stroke-width:2px,color:#fff
-    style CMD fill:#2d3748,stroke:#68d391,stroke-width:2px,color:#fff
-    style NGINX fill:#2d3748,stroke:#fc8181,stroke-width:2px,color:#fff
-    style WORKER fill:#2d3748,stroke:#fc8181,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![A process tree. systemd, PID 1, is the parent of everything. Under it, the SSH daemon sshd, PID 892, forks one session process per login, shown as sshd: you@pts/0; that session starts your shell, bash, PID 1234, which starts the command you ran, ls, PID 1235. Also under systemd, the nginx master, PID 445, starts an nginx worker, PID 446, which does the actual serving.](../images/processes/tree.svg){ width="900" }
+<figcaption>Every process has exactly one parent, back to systemd.</figcaption>
+</figure>
 
 Every process on the system descends from PID 1: `systemd` (or `init` on older systems). When a parent process exits, its children are re-parented to PID 1.
 

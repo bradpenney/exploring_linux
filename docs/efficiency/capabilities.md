@@ -97,19 +97,10 @@ A process doesn't hold a single list of capabilities. It holds several, and they
 
 Three of these five constrain each other, each one a ceiling on the next:
 
-```mermaid
-flowchart TD
-    BOUNDING["Bounding<br/>fixed ceiling for this process<br/>and everything it forks or execs"]
-    PERMITTED["Permitted<br/>what this process is allowed to use"]
-    EFFECTIVE["Effective<br/>active right now — what the<br/>kernel actually checks"]
-
-    BOUNDING -->|"can only shrink"| PERMITTED
-    PERMITTED -->|"can only shrink"| EFFECTIVE
-
-    style BOUNDING fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style PERMITTED fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style EFFECTIVE fill:#d97706,stroke:#cbd5e0,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![Three nested capability sets. Bounding, the fixed ceiling for the process and everything it starts, contains Permitted, what the process is allowed to use, which contains Effective, what is active right now and what the kernel checks. Example capabilities sit at each level: CAP_NET_BIND_SERVICE in Effective; CAP_KILL and CAP_SETUID in Permitted; CAP_SYS_TIME and CAP_NET_RAW only in Bounding. Inheritable and Ambient, which carry capabilities across exec, sit outside the nesting. A capability missing from an outer box can never appear in an inner one.](../images/capabilities/nested_sets.svg){ width="900" }
+<figcaption>Bounding caps Permitted, Permitted caps Effective. The kernel checks Effective.</figcaption>
+</figure>
 
 Bounding can only ever shrink Permitted, never grow it; Permitted can only ever shrink Effective. Inheritable and Ambient sit outside this containment entirely — they don't answer "how much power," they answer a different question: "does any of this survive when the process execs into a new program?"
 

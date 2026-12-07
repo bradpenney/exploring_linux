@@ -129,19 +129,10 @@ This works even without `chmod +x`. Useful for quick tests, but the executable b
 
 Where a script lives determines who can run it and how easily:
 
-```mermaid
-flowchart TD
-    S["A finished script"] --> Q{"Who needs to run it?"}
-    Q -->|"Just you"| P["~/bin/<br/>add to your own PATH"]
-    Q -->|"Every user on this box"| SW["/usr/local/bin/<br/>survives package updates"]
-    Q -->|"Your whole team"| T["/opt/company/bin/<br/>added to PATH via /etc/profile.d/"]
-
-    style S fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style Q fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style P fill:#2f855a,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style SW fill:#2f855a,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style T fill:#2f855a,stroke:#cbd5e0,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![A decision for where to store a finished script, by who needs to run it. Just you: ~/bin/, added to your own PATH. Every user on this box: /usr/local/bin/, which survives package updates. Your whole team: /opt/company/bin/, added to PATH via /etc/profile.d/.](../images/bash_first_script/where_to_store.svg){ width="900" }
+<figcaption>The audience decides the directory.</figcaption>
+</figure>
 
 === "Personal Scripts"
 

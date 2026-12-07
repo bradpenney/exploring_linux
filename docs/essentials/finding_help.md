@@ -45,22 +45,12 @@ Every Linux system ships with complete documentation for every installed command
 
 ## Choosing Your Source
 
-``` mermaid
-graph TD
-    A[I need help with a command] --> B{How much do I need?}
-    B -->|One-line summary| C["whatis\nQuick description"]
-    B -->|Remind me of the flags| D["command --help\nFast flag reference"]
-    B -->|Show me examples| E["tldr\nPractical examples"]
-    B -->|Full reference| F["man\nComplete documentation"]
-    B -->|I don't know the command name| G["man -k / apropos\nKeyword search"]
+Each help source answers a different size of question, so the choice comes down to how much you need:
 
-    style A fill:#d69e2e,stroke:#cbd5e0,stroke-width:2px,color:#000
-    style C fill:#2d3748,stroke:#68d391,stroke-width:2px,color:#fff
-    style D fill:#2d3748,stroke:#68d391,stroke-width:2px,color:#fff
-    style E fill:#2d3748,stroke:#63b3ed,stroke-width:2px,color:#fff
-    style F fill:#2d3748,stroke:#fc8181,stroke-width:2px,color:#fff
-    style G fill:#2d3748,stroke:#d69e2e,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![A decision fan for getting help, by how much you need. A one-line summary: whatis. The flags, quickly: --help. Worked examples: tldr. Everything: man, the complete reference. You don't know the command's name: man -k with a keyword, the same as apropos.](../images/finding_help/choose_source.svg){ width="900" }
+<figcaption>From one line to the full manual.</figcaption>
+</figure>
 
 ---
 

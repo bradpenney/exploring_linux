@@ -183,21 +183,10 @@ sudo systemd-run --scope -p MemoryMax=50M \
 
 Now the two questions have two answers, and they compose cleanly:
 
-``` mermaid
-graph TD
-    P["A process"]
-    NS["Namespaces\nwhat it can see"]
-    CG["cgroups\nhow much it can use"]
-    CAP["Capabilities\nwhat it's allowed to do"]
-
-    P --> NS
-    P --> CG
-    P --> CAP
-
-    NS --> V["Own PID tree, filesystem,\nnetwork, hostname"]
-    CG --> R["Capped CPU, memory,\nprocess count, I/O"]
-    CAP --> A["Least privilege,\nnot all-or-nothing root"]
-```
+<figure markdown>
+![Three separate controls on one process. Namespaces decide what it can see: its own PID tree, filesystem, network and hostname. cgroups decide how much it can use: capped CPU, memory, process count and I/O. Capabilities decide what it may do: least privilege instead of all-or-nothing root. Containers are these three, configured together.](../images/namespaces_cgroups/three_lenses.svg){ width="900" }
+<figcaption>Three independent kernel features; a container is all three applied to one process tree.</figcaption>
+</figure>
 
 Take an ordinary process. Give it its own namespaces so it sees a private filesystem, process tree, and network. Put it in a cgroup so it can't starve its neighbours. Strip it down to only the privileges it genuinely needs. What you've just described, feature by feature, is a **container**. There is no additional "container" object in the kernel — the word is shorthand for a process wearing this specific combination of namespaces, cgroups, and capabilities. Docker and Podman are automation that sets all of this up in one command; the isolation itself is pure Linux, exactly what you exercised by hand above. [Exploring Containers](https://containers.bradpenney.io) picks up from exactly this point — [What Is a Container, Really?](https://containers.bradpenney.io/day_one/what_is_a_container/) covers the same idea from the container-tooling side, without repeating the kernel mechanics you just did by hand here.
 

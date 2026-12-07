@@ -36,17 +36,10 @@ Windows batch files use `%1`, `%2`, `%3` for positional arguments — Bash uses 
 
 ---
 
-```mermaid
-flowchart LR
-    C["Caller<br/>./deploy.sh production 1.4.2"] -->|"$0, $1, $2, $#, $@"| S["Your script runs"]
-    S -->|"exit 0"| OK["Caller sees success<br/>$? -eq 0"]
-    S -->|"exit 1+"| ERR["Caller sees failure<br/>$? -ne 0"]
-
-    style C fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style S fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style OK fill:#2f855a,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style ERR fill:#c53030,stroke:#cbd5e0,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![The script contract as a round trip. The caller runs ./deploy.sh production 1.4.2, and the script receives $0, $1, $2, $# and $@: $1 is production, $2 is 1.4.2 and $# is 2. When it finishes, exit 0 means the caller sees $? equal to 0, success; exit 1 or higher means a non-zero $?, failure.](../images/bash_arguments/round_trip.svg){ width="900" }
+<figcaption>Positional parameters in, an exit code out.</figcaption>
+</figure>
 
 ## Positional Arguments
 

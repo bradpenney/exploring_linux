@@ -21,16 +21,10 @@ This is a crucial question. Enterprise servers have strict access controls for g
 
 Here's how Linux organizes user permissions from most to least powerful:
 
-``` mermaid
-graph TD
-    A["🔴 Root User (uid=0)<br/><br/>Full System Access<br/>No Restrictions<br/>Can Break Everything"]
-    B["🟡 Regular User + Sudo<br/><br/>Temporarily Become Root<br/>For Specific Commands<br/>Requires Authentication"]
-    C["🟢 Regular User<br/><br/>Own Files Only<br/>Limited System Access<br/>Safest Default"]
-
-    style A fill:#c92a2a,stroke:#ff6b6b,stroke-width:3px,color:#fff
-    style B fill:#d97706,stroke:#fbbf24,stroke-width:3px,color:#fff
-    style C fill:#2f9e44,stroke:#51cf66,stroke-width:3px,color:#fff
-```
+<figure markdown>
+![Three steps of increasing power. A regular user, with a $ prompt, can touch only their own files: the safest default. A regular user with sudo becomes root for one command, after authenticating. root, uid 0, with a # prompt, has no restrictions and can change or break anything. Power and risk rise together.](../images/permissions/levels.svg){ width="900" }
+<figcaption>Power and risk rise together: most work belongs on the lowest step that can do it.</figcaption>
+</figure>
 
 **You are ONE of these.** You don't "escalate" - you either have an identity (Regular or Root) and may have sudo permissions that let you temporarily run commands as root.
 
@@ -391,21 +385,9 @@ In most companies, getting elevated access follows a formal process:
 
     **Typical enterprise access request:**
 
-    ``` mermaid
-    graph TD
-        A[Submit Access Request<br/>ServiceNow, Jira, etc.] --> B[Provide Justification<br/>Business reason + server list]
-        B --> C[Manager Approval<br/>Direct manager reviews]
-        C --> D[Security Review<br/>Security team validates]
-        D --> E[Access Granted<br/>Limited scope, time-limited]
-        E --> F[Monitoring Active<br/>All actions logged & auditable]
+    ![The enterprise access process in six steps: submit a request in a ticketing system such as ServiceNow or Jira; justify it with a business reason and server list; your manager approves; the security team validates; access is granted, limited in scope and time; and every action is logged and auditable. Slow on purpose: two approvals before access, an audit trail after.](../images/permissions/access_request.svg){ width="900" }
 
-        style A fill:#2b6cb0,stroke:#2c5282,color:#fff
-        style B fill:#2b6cb0,stroke:#2c5282,color:#fff
-        style C fill:#d97706,stroke:#b45309,color:#fff
-        style D fill:#d97706,stroke:#b45309,color:#fff
-        style E fill:#2f855a,stroke:#276749,color:#fff
-        style F fill:#1a202c,stroke:#2d3748,color:#fff
-    ```
+    *Two approvals before access, an audit trail after.*
 
     **Timeline:** Expect 1-3 days for standard access, 3-7 days for production.
 

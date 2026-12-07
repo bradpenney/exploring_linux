@@ -95,23 +95,10 @@ echo "${counter}"               # (4)!
 
 Bash functions return exit codes (integers 0–255), not values. How you get data back to the caller depends on what you need to return:
 
-```mermaid
-flowchart TD
-    Q["What does the caller need back?"] --> A["Just pass/fail"]
-    Q --> B["A single string or number"]
-    Q --> C["Multiple values at once"]
-    A --> A2["Exit code —<br/>works directly with if"]
-    B --> B2["echo, captured with $(...)"]
-    C --> C2["Global variables —<br/>document the coupling"]
-
-    style Q fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style A fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style B fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style C fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style A2 fill:#2f855a,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style B2 fill:#2f855a,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style C2 fill:#2f855a,stroke:#cbd5e0,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![A decision for getting data out of a Bash function, which can only return an exit code. Pass or fail: return a status, which works directly with if. One string or number: echo it and capture it with command substitution. Several values: set global variables, and document the coupling.](../images/bash_functions/return_values.svg){ width="900" }
+<figcaption>Exit status says whether it worked; printed output carries the data.</figcaption>
+</figure>
 
 === "Exit Code"
 

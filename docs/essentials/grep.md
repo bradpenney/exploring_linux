@@ -77,17 +77,10 @@ grep -r "database_host" /etc/myapp/   # (3)!
 
 That second one — filtering a stream — is what makes `grep` compose with everything else on this page. It sits in the middle of a pipeline as easily as at the start:
 
-``` mermaid
-graph LR
-    Source["cat access.log"] -->|pipe| Grep["grep '500'"]
-    Grep -->|pipe| Awk["awk '{print $1}'"]
-    Awk -->|pipe| Sort["sort | uniq -c"]
-
-    style Source fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style Grep fill:#d69e2e,stroke:#cbd5e0,stroke-width:2px,color:#000
-    style Awk fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style Sort fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![A pipeline in four stages, with sample data. cat access.log emits every line. grep '500' keeps only the server errors. awk '{print $1}' keeps just the client IP of each. sort | uniq -c counts them: 2 from 10.0.0.9 and 1 from 10.0.0.7. Each stage hands a smaller, sharper stream to the next. The sample lines are illustrative.](../images/grep/pipeline.svg){ width="900" }
+<figcaption>grep is the filter stage: everything after it works on less data.</figcaption>
+</figure>
 
 ---
 

@@ -19,26 +19,12 @@ Reading logs is probably the most important skill for debugging production syste
 
 ## The Investigation Workflow
 
-``` mermaid
-graph TD
-    A["🚨 Something Is Broken"] --> B["Check Service Logs<br/>journalctl -u service"]
-    B --> C["Filter by Priority<br/>journalctl -p err"]
-    C --> D{"Pattern Found?"}
-    D -->|Yes| E["Narrow Time Window<br/>journalctl --since/--until"]
-    D -->|No| F["Check Flat File Logs<br/>tail /var/log/app/"]
-    F --> G["Search with grep<br/>grep -i error logfile"]
-    G --> D
-    E --> H["✅ Root Cause Identified"]
+Investigating with logs is a narrowing loop: start with the service's own logs, filter, and look again until a pattern shows.
 
-    style A fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style B fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style C fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style D fill:#4a5568,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style E fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style F fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style G fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style H fill:#d69e2e,stroke:#cbd5e0,stroke-width:2px,color:#000
-```
+<figure markdown>
+![Investigating with logs. Something is broken: start with the service's own logs, journalctl -u nginx, then errors only, journalctl -p err. If a pattern shows, narrow to the moment it broke with journalctl --since and --until, and find the root cause. If not, check the flat-file logs with tail /var/log/app/, search inside them with grep -i error, and look again.](../images/reading_logs/investigation.svg){ width="900" }
+<figcaption>Start with the service, narrow to errors, then to the moment it broke.</figcaption>
+</figure>
 
 ---
 

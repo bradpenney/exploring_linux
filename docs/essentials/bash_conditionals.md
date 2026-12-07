@@ -252,25 +252,12 @@ fi
     1. Check for empty before checking the value — an empty variable would pass most value checks silently.
     2. Allowlist validation — reject anything not explicitly permitted.
 
-```mermaid
-flowchart TD
-    A["Script starts"] --> B{"Required vars set?"}
-    B -->|"No"| X1["exit 1"]
-    B -->|"Yes"| C{"Required tools installed?"}
-    C -->|"No"| X2["exit 1"]
-    C -->|"Yes"| D{"Connection works?"}
-    D -->|"No"| X3["exit 1"]
-    D -->|"Yes"| E["Main work runs"]
+The patterns below share one shape: every check runs first, and any failure stops the script before it changes anything.
 
-    style A fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style B fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style C fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style D fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style X1 fill:#c53030,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style X2 fill:#c53030,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style X3 fill:#c53030,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style E fill:#2f855a,stroke:#cbd5e0,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![Guard clauses in a script: three checks up front. Are the required variables set? Are the tools installed? Does the connection work? Any no exits with status 1 before anything has changed; only when all three pass does the main work run.](../images/bash_conditionals/guard_clauses.svg){ width="900" }
+<figcaption>Every check runs before the first change, so a failure leaves nothing half-done.</figcaption>
+</figure>
 
 === "Preflight Checks"
 

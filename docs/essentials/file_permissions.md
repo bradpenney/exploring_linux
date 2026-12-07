@@ -55,20 +55,12 @@ SUID and SGID have no clean Windows equivalent: they're Linux-specific elevation
 
 ## The Tools at a Glance
 
-``` mermaid
-graph LR
-    A["🔍 Problem:\nWrong access to a file or directory"] --> B{What needs\nto change?}
-    B -->|"The permissions\n(rwx)"| C["chmod\nChange file mode bits"]
-    B -->|"The owner\nor group"| D["chown / chgrp\nChange ownership"]
-    B -->|"Default permissions\nfor new files"| E["umask\nDefault permission mask"]
-    B -->|"Special behavior\n(SUID, SGID, sticky)"| F["chmod\nwith special bits"]
+Each permission tool changes one kind of thing, so the first question is what needs to change:
 
-    style A fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style C fill:#2d3748,stroke:#68d391,stroke-width:2px,color:#fff
-    style D fill:#2d3748,stroke:#63b3ed,stroke-width:2px,color:#fff
-    style E fill:#2d3748,stroke:#d69e2e,stroke-width:2px,color:#fff
-    style F fill:#2d3748,stroke:#fc8181,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![A decision fan for wrong access to a file: what needs to change? The rwx bits: chmod, which changes the file mode bits. The owner or group: chown or chgrp. The defaults for new files: umask, the default permission mask. Special behaviour: chmod with the SUID, SGID or sticky bit.](../images/file_permissions/tools.svg){ width="900" }
+<figcaption>Four tools, four kinds of change.</figcaption>
+</figure>
 
 Four tools, four different questions. Start with the one that comes up constantly: changing the permissions themselves.
 

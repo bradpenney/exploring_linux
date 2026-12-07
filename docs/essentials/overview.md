@@ -10,19 +10,10 @@ You know IT. You've administered Windows, worked with Active Directory, written 
 
 Five categories, built in order. Each one unlocks the next.
 
-``` mermaid
-flowchart LR
-    A["The\nCommand Line"] --> B["Users\n& Access"]
-    B --> C["Text &\nPipelines"]
-    C --> D["System"]
-    D --> E["Bash\nScripting"]
-
-    style A fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style B fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style C fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style D fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style E fill:#2f855a,stroke:#cbd5e0,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![A route through the five Essentials categories in order: The Command Line, Users and Access, Text and Pipelines, System, and Bash Scripting. Each one unlocks the next.](../images/essentials_overview/route.svg){ width="900" }
+<figcaption>The five categories, in reading order.</figcaption>
+</figure>
 
 <div class="grid cards" markdown>
 

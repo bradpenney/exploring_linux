@@ -261,20 +261,10 @@ sudo -u postgres psql -c "SELECT version();"     # (7)!
 
 Service accounts are non-login user accounts created for applications to run under. This is a fundamental security pattern.
 
-``` mermaid
-graph TD
-    A["🌐 External Request"] --> B["🔵 nginx process\n(runs as www-data)"]
-    B --> C{Authorization}
-    C -->|"Read web files"| D["✅ /var/www/html\nwww-data:www-data"]
-    C -->|"Read app secrets"| E["🚫 /etc/myapp/secrets\nroot:root, 600"]
-    C -->|"Write system files"| F["🚫 /etc/nginx.conf\nroot:root, 644"]
-
-    style A fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style B fill:#2b6cb0,stroke:#63b3ed,stroke-width:2px,color:#fff
-    style D fill:#2f855a,stroke:#68d391,stroke-width:2px,color:#fff
-    style E fill:#742a2a,stroke:#fc8181,stroke-width:2px,color:#fff
-    style F fill:#742a2a,stroke:#fc8181,stroke-width:2px,color:#fff
-```
+<figure markdown>
+![A request reaches an nginx worker running as the service account www-data. Reading the web files in /var/www/html, owned by www-data, is allowed. Reading the app secrets in /etc/myapp/secrets, root:root with mode 600, is denied. Writing its own config, /etc/nginx/nginx.conf, root:root with mode 644, is denied: 644 lets it read the file but not write it. If nginx is compromised, the attacker inherits www-data, not root.](../images/users_and_groups/service_account.svg){ width="900" }
+<figcaption>The service account bounds what a compromised daemon can reach.</figcaption>
+</figure>
 
 The web server can only access what it needs. A compromise gives the attacker `www-data` privileges, not root.
 

@@ -27,21 +27,10 @@ These first 60 seconds are about understanding your environment before you start
 
 Here's your path from login to confident exploration:
 
-``` mermaid
-graph TD
-    A[🔐 Login] --> B[👤 Check Identity]
-    B --> C[🖥️ Check Server Info]
-    C --> D[💾 Check Resources]
-    D --> E[👥 Check Other Users]
-    E --> F[✅ Ready to Explore]
-
-    style A fill:#1a202c,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style B fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style C fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style D fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style E fill:#2d3748,stroke:#cbd5e0,stroke-width:2px,color:#fff
-    style F fill:#d69e2e,stroke:#cbd5e0,stroke-width:2px,color:#000
-```
+<figure markdown>
+![Four questions to answer in your first minutes on a new server, all with read-only commands. 1, who am I: whoami and id show your user and groups. 2, what is this box: hostname and cat /etc/os-release show its name and distribution. 3, how healthy is it: free -h, df -h / and uptime show memory, disk and load. 4, who else is here: w shows other sessions and what they are running.](../images/orientation/four_questions.svg){ width="900" }
+<figcaption>Four questions, four groups of read-only commands. Nothing here changes the server.</figcaption>
+</figure>
 
 Each step answers a critical question. Let's explore what you need to check.
 
