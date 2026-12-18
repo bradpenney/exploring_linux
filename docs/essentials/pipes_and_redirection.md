@@ -1,7 +1,7 @@
 ---
 date: "2026-02-03 21:52"
-title: Pipes and Redirection in Linux - Building Command Pipelines
-description: Master Linux pipes and redirection — combine commands into powerful pipelines, redirect output to files, and manage stdin, stdout, and stderr like a pro.
+title: "Pipes and Redirection in Linux: Building Command Pipelines"
+description: "Connect Linux commands with pipes, send output and errors to files with redirection, and use the three standard streams, here documents and the core pipeline tools."
 ---
 
 # Pipes and Redirection
@@ -35,27 +35,25 @@ description: Master Linux pipes and redirection — combine commands into powerf
 <!-- PATHWAY_ROADMAP:END -->
 
 !!! tip "Prerequisites"
-    This article assumes you're comfortable with basic commands and [command chaining](command_line_fundamentals.md#command-chaining) (`&&`, `||`). Pipes are related but different — they connect command *output* to command *input*, not just sequence execution.
+    This article assumes you're comfortable with basic commands and [command chaining](command_line_fundamentals.md#command-chaining) (`&&`, `||`). Pipes are a different kind of connection: chaining decides *whether* the next command runs, while a pipe feeds one command's *output* into the next one's *input*.
 
-The most powerful Linux one-liners you'll ever see don't use a single complex command. They use simple commands connected together. `cat access.log | grep "500" | awk '{print $1}' | sort | uniq -c | sort -nr | head -10` — that's ten minutes of investigation distilled to one line, and each part is a simple tool you already know.
+The most useful Linux one-liners are rarely one clever command. They're several simple ones connected: `grep ' 500 ' access.log | awk '{print $1}' | sort | uniq -c | sort -nr | head -10` lists the ten addresses causing the most server errors, and each stage does one small job.
 
-That's the Unix philosophy in action: programs that do one thing well, connected by pipes. This article shows you how to connect them.
+That's the Unix design at work: small programs that each read text and write text, joined by the shell. This article starts with the three streams every process has, then covers redirecting them to and from files, connecting commands with pipes, and the handful of tools that do most of the work inside a pipeline.
 
 ---
 
 ## Where You Might Have Seen This
 
-If you've used PowerShell, you know pipes — `Get-Process | Where-Object CPU -gt 10 | Sort-Object CPU -Descending`. The Linux version works the same way conceptually, but passes plain text instead of objects. That difference matters: Linux pipelines are more composable (any tool can talk to any other tool), but you work with structured text rather than typed objects.
+PowerShell pipelines (`Get-Process | Where-Object CPU -gt 10 | Sort-Object CPU -Descending`) have the same shape, with one big difference: PowerShell passes objects with named properties, and Linux passes plain text. Any Linux tool can read any other's output, but you pick fields out of the text yourself, by column position or pattern, instead of asking for a property by name.
 
-If you've built ETL pipelines, data workflows, or streaming architectures — Kafka, Spark, Logstash — the stdin/stdout model is the same idea at shell scale. Data flows from source through transformations to sink. Each command is a transform.
-
-Redirection (`>`, `>>`, `2>`) is the command-line equivalent of writing to a file in any language. You've done this before; the Linux operators are just a more concise syntax.
+The redirection operators `>`, `>>` and `2>` work much the same in Windows `cmd.exe` and PowerShell as in Bash, so most of the syntax below will already look familiar.
 
 ---
 
 ## Standard Streams: The Foundation
 
-Every process in Linux has three data channels open by default:
+Every Linux process starts with three numbered streams, called *file descriptors*, already open:
 
 <figure markdown>
 ![A command with its three standard streams. stdin, file descriptor 0, reads from the keyboard or a pipe and can be redirected with < input.txt. stdout, 1, goes to the screen or a pipe and can be redirected with > out.txt. stderr, 2, goes to the screen even when stdout is piped, and can be redirected with 2> err.log. All three at once: command < input.txt > out.txt 2> err.log.](../images/pipes_and_redirection/three_streams.svg){ width="900" }
@@ -68,13 +66,13 @@ Every process in Linux has three data channels open by default:
 | **stdout** | 1 | Terminal | Normal output |
 | **stderr** | 2 | Terminal | Error messages |
 
-By default, stdout and stderr both print to your terminal mixed together. Redirection and pipes give you control over each stream separately.
+In a terminal, standard output (stdout) and standard error (stderr) both appear on screen, mixed together. They're still separate streams, though, and redirection and pipes can send each one somewhere different. Keeping errors on their own stream is what lets a pipeline process the results while the errors still reach you.
 
 ---
 
 ## Redirection: To and From Files
 
-Redirection changes where a stream goes — from the terminal to a file, or from a file to a command's input.
+Redirection changes where a stream goes: from the terminal to a file, or from a file to a command's input. The shell sets it up before the command starts, so the command itself never knows. Each card covers one operator:
 
 <div class="grid cards" markdown>
 
@@ -82,7 +80,7 @@ Redirection changes where a stream goes — from the terminal to a file, or from
 
     ---
 
-    **Why it matters:** Capture command output to a file for logging, later processing, or sharing with others.
+    **Why it matters:** it captures a command's output in a file, to keep, compare later, or send to someone.
 
     ``` bash title="Redirect stdout to a File"
     ls -lh /var/log/ > filelist.txt   # (1)!
@@ -91,104 +89,103 @@ Redirection changes where a stream goes — from the terminal to a file, or from
 
     1. Create or overwrite the file.
 
-    !!! warning "> Overwrites Without Warning"
-        `>` will silently overwrite an existing file. There's no confirmation. If `report.txt` existed, it's gone.
+    !!! warning "`>` overwrites without warning"
+        `>` empties an existing file before the command even starts, with no confirmation. If `report.txt` existed, its contents are gone.
 
-        To protect against this in interactive sessions:
+        Bash can refuse to overwrite existing files in interactive sessions:
+
         ``` bash title="Prevent Overwrite with noclobber"
         set -o noclobber    # (1)!
         ls > existing.txt   # (2)!
         ls >| existing.txt  # (3)!
         ```
 
-        1. Add this to `~/.bashrc`.
+        1. Turn it on; add the line to `~/.bashrc` to keep it.
         2. Now fails with "cannot overwrite existing file".
-        3. Force the overwrite when noclobber is set.
+        3. `>|` overwrites anyway, deliberately.
 
 -   :material-arrow-right-box: **Append Redirection (>>)**
 
     ---
 
-    **Why it matters:** Add to an existing file without overwriting it. The essential operator for log files and accumulating data.
+    **Why it matters:** it adds to the end of a file instead of replacing it, for logs and anything that accumulates.
 
     ``` bash title="Append to a File"
     echo "Deployment started at $(date)" >> deploy.log
     df -h >> disk-history.txt   # (1)!
 
-    echo "=== $(date) ===" >> report.txt   # (2)!
-    uptime >> report.txt
-    free -h >> report.txt
-    df -h >> report.txt
+    { echo "=== $(date) ==="; uptime; free -h; df -h; } >> report.txt   # (2)!
     ```
 
     1. Build a history over time.
-    2. Run multiple commands and collect all their output into one report.
+    2. Group several commands with `{ …; }` and append all their output with a single redirect. The spaces inside the braces and the final `;` are required.
 
 -   :material-arrow-left: **Input Redirection (<)**
 
     ---
 
-    **Why it matters:** Feed a file into a command's stdin instead of typing. Less common in interactive use, but appears in scripts.
+    **Why it matters:** it feeds a file to a command's standard input. Most tools also accept a file name, but a few read only from standard input, and `<` is how you give them a file.
 
     ``` bash title="Redirect File to stdin"
-    sort < names.txt                     # (1)!
-    wc -l < access.log                   # (2)!
-    mysql -u root -p mydb < schema.sql   # (3)!
+    tr 'a-z' 'A-Z' < names.txt     # (1)!
+    wc -l < access.log             # (2)!
+    wc -l access.log               # (3)!
     ```
 
-    1. Sort the contents of `names.txt`.
-    2. Count lines in `access.log`.
-    3. Feed SQL to `mysql`.
+    1. `tr` translates characters and takes no file arguments: it reads only standard input.
+    2. Prints just the count, because `wc` never sees a file name.
+    3. Prints the count followed by the file name, which is harder to use in a script.
 
 -   :material-alert: **stderr Redirection (2>)**
 
     ---
 
-    **Why it matters:** Error messages and normal output are separate streams. When you redirect with `>`, errors still print to the terminal. Use `2>` to capture them separately.
+    **Why it matters:** `>` redirects only standard output, so errors still print to the terminal. `2>` redirects stream 2, the errors.
 
     ``` bash title="Redirect stderr"
     find / -name "hosts" 2>/dev/null      # (1)!
     find / -name "hosts" 2>errors.txt     # (2)!
     command > output.txt 2> errors.txt    # (3)!
     command > all.txt 2>&1                # (4)!
+    command &> all.txt                    # (5)!
     ```
 
-    1. Discard errors, keep results.
+    1. Discard errors, keep results. `/dev/null` accepts anything written to it and throws it away.
     2. Save errors to a file.
-    3. Separate stdout and stderr into different files.
-    4. `2>&1` redirects stderr (2) to wherever stdout (1) is currently going. Order matters: `> all.txt 2>&1` works; `2>&1 > all.txt` does not (the latter redirects stderr to the terminal, then redirects stdout to the file).
+    3. Results and errors to separate files.
+    4. Both to one file. `2>&1` points stream 2 at wherever stream 1 points *at that moment*, so order matters: `> all.txt 2>&1` sends both to the file, but `2>&1 > all.txt` points errors at the terminal first and only then moves standard output to the file.
+    5. Bash's shorthand for the same thing.
 
 </div>
 
 ### Combining Redirections
 
-Real scripts rarely use just one redirect operator — output, errors, and a live view on screen usually need to be handled together in the same command:
+Real scripts rarely use just one redirect operator; output, errors and a live view on screen usually need handling in the same command:
 
 ``` bash title="Multiple Redirections in Practice"
-find /var/log -name "*.log" | tee found-logs.txt    # (1)!
-./long-running-script.sh > results.txt 2>/dev/null  # (2)!
-./deployment.sh > deploy.log 2>&1                    # (3)!
-./script.sh > output.log 2> errors.log               # (4)!
+find /var/log -name "*.log" | tee found-logs.txt     # (1)!
+./long-running-script.sh > results.txt 2> errors.log  # (2)!
+./deployment.sh > deploy.log 2>&1                     # (3)!
+./deployment.sh 2>&1 | tee deploy.log                 # (4)!
 ```
 
-1. Capture output to a file **and** show it on screen at once — `tee` reads stdin and writes to both stdout and a file.
-2. Run a long job, save the output, discard errors.
-3. Save both stdout and stderr to the same file.
-4. Save stderr to one file, stdout to another.
+1. Save the output to a file **and** show it on screen: `tee` copies its input to the file and to its own output.
+2. Run a long job and keep results and errors apart. Discarding a long job's errors with `2>/dev/null` throws away the one thing you'll want if it fails.
+3. Both streams into one file, in the order they happened.
+4. The same, while also watching it live.
 
 ### Here Documents and Here Strings
 
-Provisioning scripts often need to drop a complete config file onto a server — an nginx vhost, a systemd unit, a database config — without shipping a separate template alongside the script. A chain of `echo "..." >> file` lines works but is painful to write and edit. A **here document** embeds the whole file inline instead, right in the script that generates it:
+Scripts sometimes need to write a whole file, such as a small configuration file or a systemd unit, without shipping a separate template. A chain of `echo "..." >> file` lines works but is painful to write and edit. A **here document** puts the file's text inline in the script:
 
 ``` bash title="Here Documents"
-cat << EOF > /etc/myapp/config.conf
-[database]
-host = db-prod-01
-port = 5432
-name = myapp_db
+cat << 'EOF' > ~/myapp.conf
+[server]
+listen = 127.0.0.1:8080
+workers = 4
 EOF
 
-sudo tee /etc/nginx/sites-available/myapp << EOF
+sudo tee /etc/nginx/conf.d/myapp.conf > /dev/null << 'EOF'
 server {
     listen 80;
     server_name myapp.example.com;
@@ -197,23 +194,25 @@ server {
 EOF
 ```
 
-Everything between `<< EOF` and the matching `EOF` on its own line becomes the command's stdin. The first example writes a config file directly with `cat`; the second pipes the same trick through `sudo tee` — the standard way to write a file that needs elevated permissions from inside a script, since `sudo cat << EOF > file` doesn't work (the redirect runs as your user, not root).
+Everything between `<< 'EOF'` and the matching `EOF`, alone on its line, becomes the command's standard input. The first example writes a file you own with `cat`. The second writes a root-owned file through `sudo tee`, because `sudo cat << 'EOF' > file` fails: the shell sets up the `>` redirect as *you*, before `sudo` ever runs. `> /dev/null` stops `tee` from echoing the whole file back to the screen.
 
-For a single line instead of a whole file, `echo "text" | command` works but spins up an extra process just to hand off one string. A **here string** (`<<<`) skips that process — most useful for piping a variable's value straight into a command that only reads from stdin:
+Quoting the marker (`'EOF'`) matters. Without the quotes, the shell expands `$variables`, `$(commands)` and backslashes inside the text before writing it, which silently changes any file that contains a `$`, such as nginx configuration (`$host`, `$remote_addr`). Use the unquoted form only when you *want* variables filled in.
+
+For a single line, a **here string** (`<<<`) passes a string to a command's standard input:
 
 ``` bash title="Here String (<<<)"
-grep "pattern" <<< "string to search in"   # (1)!
-base64 <<< "$TOKEN"                         # (2)!
+grep -c "error" <<< "$output"               # (1)!
+printf '%s' "$TOKEN" | base64               # (2)!
 ```
 
-1. Feed a single string straight to stdin — no file, no multi-line `EOF` block needed for one line.
-2. The most common real use: feed a variable's value to a command that only reads from stdin, `base64` here, but the same trick works for anything.
+1. Search a variable's contents without writing it to a file.
+2. Not `base64 <<< "$TOKEN"`: a here string always adds a newline at the end, so that form encodes the token *plus* a newline, a classic cause of credentials that look right and don't work. `printf '%s'` writes the value exactly.
 
 ---
 
 ## Pipes: Command to Command
 
-A **pipe** (`|`) takes the stdout of the left command and feeds it as stdin to the right command. No intermediate file, no waiting — it's streaming.
+A **pipe** (`|`) connects the standard output of the command on its left to the standard input of the command on its right. Both commands run at the same time, and data flows through as it's produced, with no temporary file in between:
 
 ``` bash title="Your First Pipeline"
 ls -lh /var/log/ | less   # (1)!
@@ -223,40 +222,42 @@ ls -lh /var/log/ | less   # (1)!
 
 ### Building Pipelines
 
-Pipelines chain as many commands as you need:
+Pipelines can have as many stages as you need. The example below works on a copy of an nginx access log in the current directory; the live one, `/var/log/nginx/access.log`, usually needs `sudo` to read. Each line adds one stage:
 
 ``` bash title="Growing a Pipeline"
-cat /var/log/nginx/access.log # (1)!
-cat /var/log/nginx/access.log | grep " 500 " # (2)!
-cat /var/log/nginx/access.log | grep " 500 " | awk '{print $1}' # (3)!
-cat /var/log/nginx/access.log | grep " 500 " | awk '{print $1}' | sort # (4)!
-cat /var/log/nginx/access.log | grep " 500 " | awk '{print $1}' | sort | uniq -c # (5)!
-cat /var/log/nginx/access.log | grep " 500 " | awk '{print $1}' | sort | uniq -c | sort -nr # (6)!
-cat /var/log/nginx/access.log | grep " 500 " | awk '{print $1}' | sort | uniq -c | sort -nr | head -10 # (7)!
+head -3 access.log                                                          # (1)!
+grep ' 500 ' access.log                                                     # (2)!
+grep ' 500 ' access.log | awk '{print $1}'                                  # (3)!
+grep ' 500 ' access.log | awk '{print $1}' | sort                           # (4)!
+grep ' 500 ' access.log | awk '{print $1}' | sort | uniq -c                 # (5)!
+grep ' 500 ' access.log | awk '{print $1}' | sort | uniq -c | sort -nr      # (6)!
+grep ' 500 ' access.log | awk '{print $1}' | sort | uniq -c | sort -nr | head -10   # (7)!
 ```
 
-1. Start simple — dump the whole access log.
-2. Filter to 500 errors only.
-3. Extract just the IP addresses.
-4. Sort them.
-5. Count occurrences of each IP.
-6. Sort by count, most first.
-7. Show only the top 10.
+1. Look at a few lines first, to see the format.
+2. Keep only lines containing ` 500 `, the status code for a server error. `grep` reads the file itself; `cat access.log | grep` would add a process for nothing.
+3. Keep just the first field, the client's IP address.
+4. Sort them, so identical addresses sit next to each other.
+5. Collapse each run of identical lines into one, with a count.
+6. Sort by that count, largest first (`-n` numeric, `-r` reversed).
+7. Keep the top 10.
 
 ![Filtering an access log for 500 errors, then extracting, sorting, and counting the offending IP addresses](../images/terminal/pipeline_500s.gif)
 
-This is how investigation pipelines get built — one stage at a time, checking the output at each step.
+That's how investigation pipelines get built: one stage at a time, checking the output before adding the next.
+
+One refinement: `grep ' 500 '` matches ` 500 ` *anywhere* on the line, including a response that happened to be 500 bytes long. In nginx's default log format the status code is the ninth space-separated field, so `awk '$9 == 500 {print $1}' access.log` does the filtering and the extraction in one exact step.
 
 ### The Essential Pipeline Tools
 
-These commands exist primarily to work within pipelines. Several of them look interchangeable at a glance — the table below is the fast way to pick the right one before the cards go into detail on each:
+These commands are built to work in pipelines. Several look interchangeable at first, so the table matches each job to its tool before the tabs cover each one:
 
 | You need to... | Reach for |
 |:----------------|:----------|
 | Keep only lines matching a pattern | `grep` |
 | Discard lines matching a pattern | `grep -v` |
 | Put lines in order | `sort` |
-| Collapse duplicates, or count them | `sort \| uniq -c` |
+| Collapse duplicates, or count them | <code>sort &#124; uniq -c</code> |
 | Pull out a column, simple fixed delimiter, no logic | `cut` |
 | Pull out or transform a column with any real logic | `awk` |
 | Find-and-replace text in a stream | `sed` |
@@ -266,25 +267,27 @@ These commands exist primarily to work within pipelines. Several of them look in
 
 === ":material-filter: grep — Filter Lines"
 
-    Filter a stream to only lines matching a pattern. Covered in depth in the [grep article](grep.md).
+    Keep only the lines that match a pattern. [grep](grep.md) covers it in depth.
 
     ``` bash title="grep in Pipelines"
-    journalctl | grep "Failed"
-    ps aux | grep nginx
-    cat /etc/passwd | grep -v "nologin"    # (1)!
+    journalctl -b | grep "Failed"          # (1)!
+    grep -v "nologin" /etc/passwd          # (2)!
     ```
 
-    1. Exclude service accounts.
+    1. Lines containing `Failed` in the journal since the last boot.
+    2. `-v` inverts the match: accounts that *can* log in. `grep` reads a file directly, so there's no need for `cat` in front of it.
+
+    `ps aux | grep nginx` is a common way to find processes, but it also lists the `grep` command itself, because its own command line contains "nginx". `pgrep -a nginx` asks the right question directly.
 
 === ":material-sort: sort — Sort Lines"
 
     Sort lines alphabetically or numerically.
 
     ``` bash title="sort in Pipelines"
-    cat names.txt | sort              # (1)!
+    sort names.txt                    # (1)!
     du -sh /var/* | sort -hr          # (2)!
-    cat numbers.txt | sort -n         # (3)!
-    cat file.txt | sort -u            # (4)!
+    sort -n numbers.txt               # (3)!
+    sort -u file.txt                  # (4)!
     ```
 
     1. Alphabetical.
@@ -294,17 +297,19 @@ These commands exist primarily to work within pipelines. Several of them look in
 
 === ":material-counter: uniq — Remove Duplicates / Count"
 
-    Remove consecutive duplicate lines, or count their occurrences. Works best after `sort`.
+    Collapse runs of *adjacent* identical lines, or count them. Because it only compares neighbors, it almost always follows `sort`.
 
     ``` bash title="uniq in Pipelines"
-    cat file.txt | sort | uniq               # (1)!
-    cat file.txt | sort | uniq -c            # (2)!
-    cat file.txt | sort | uniq -d            # (3)!
+    sort file.txt | uniq               # (1)!
+    sort file.txt | uniq -c            # (2)!
+    sort file.txt | uniq -d            # (3)!
     ```
 
-    1. Unique lines only.
-    2. Count occurrences.
+    1. Each distinct line once.
+    2. Each distinct line with its count.
     3. Only lines that appear more than once.
+
+    `uniq` compares whole lines, so lines that differ only by a timestamp all count as different. Cut the varying part away first (with `awk` or `cut`) before counting.
 
 === ":material-calculator: wc — Count"
 
@@ -312,90 +317,92 @@ These commands exist primarily to work within pipelines. Several of them look in
 
     ``` bash title="wc in Pipelines"
     ls /etc | wc -l                      # (1)!
-    cat access.log | grep "404" | wc -l  # (2)!
-    cat file.txt | wc -c                 # (3)!
+    grep -c ' 404 ' access.log           # (2)!
+    wc -c < file.txt                     # (3)!
     ```
 
-    1. How many files in `/etc`?
-    2. How many 404 errors?
+    1. How many entries in `/etc`?
+    2. How many lines contain a 404? `grep -c` counts its own matches, so it needs no `wc`.
     3. How many bytes?
 
-The four tools above filter, sort, dedupe, and count. Five more round out the toolkit — for reshaping, rewriting, and duplicating a stream, rather than narrowing it down:
+The four tools above filter, sort, deduplicate and count. Five more reshape, rewrite or copy a stream instead of narrowing it:
 
 === ":material-table: awk — Extract Fields"
 
-    Extract specific columns from structured text, with the power to filter, compute, or reformat as it goes. Reach for `awk` over `cut` the moment you need more than plain column selection.
+    Pick out columns from text and, if needed, filter, calculate or reformat as it goes. By default `awk` splits each line on runs of spaces and tabs, which suits command output aligned in columns. Choose it over `cut` as soon as you need more than selecting columns.
 
     ``` bash title="awk in Pipelines"
     ps aux | awk '{print $1, $2}'                # (1)!
-    df -h | awk '{print $1, $5}'                 # (2)!
-    cat /etc/passwd | awk -F: '{print $1, $3}'   # (3)!
+    df -h | awk '$5+0 > 80 {print $6, $5}'       # (2)!
+    awk -F: '{print $1, $3}' /etc/passwd         # (3)!
     ```
 
-    1. Print the user and PID columns.
-    2. Filesystem and usage %.
-    3. Username and UID.
+    1. The user and process ID columns.
+    2. Filesystems more than 80% full: `$5+0` turns `83%` into the number 83.
+    3. Username and UID; `-F:` splits on colons instead of spaces.
 
 === ":material-find-replace: sed — Find and Replace"
 
-    Rewrite text in a stream: substitute, delete, or print specific lines, without opening a file in an editor.
+    Rewrite text as it streams past: substitute, delete, or print particular lines.
 
     ``` bash title="sed in Pipelines"
-    cat nginx.conf | sed 's/8080/9090/'   # (1)!
-    journalctl | sed -n '10,20p'          # (2)!
-    cat access.log | sed '/^#/d'          # (3)!
+    sed 's/8080/9090/' app.conf           # (1)!
+    journalctl -b | sed -n '10,20p'       # (2)!
+    sed '/^#/d' app.conf                  # (3)!
     ```
 
-    1. Replace the first `8080` with `9090` on each line.
-    2. Print only lines 10 through 20 — `-n` suppresses default output, `p` prints the match.
-    3. Delete lines starting with `#` (comments).
+    1. Print `app.conf` with the first `8080` on each line replaced by `9090` (add `g` at the end, `s/8080/9090/g`, to replace every one). The file itself is untouched: `sed` writes to standard output.
+    2. Print only lines 10 through 20: `-n` turns off the default printing, and `p` prints the addressed lines.
+    3. Print the file without its comment lines.
+
+    `sed -i` edits the file in place instead, with no undo. Preview the command without `-i` first, and use `-i.bak` to keep a copy of the original.
 
 === ":material-scissors-cutting: cut — Extract Columns"
 
-    Extract specific columns or character positions from fixed-format output — simpler and faster than `awk` when the delimiter is consistent and you don't need any logic beyond selection.
+    Pick out fields by a single delimiter character, or characters by position. Simpler than `awk` when the delimiter is consistent and you only need selection. Unlike `awk`, it treats every delimiter as a separate field boundary, so it suits files like `/etc/passwd` and not output padded with runs of spaces.
 
     ``` bash title="cut in Pipelines"
-    cat /etc/passwd | cut -d: -f1     # (1)!
-    cat /etc/passwd | cut -d: -f1,3   # (2)!
+    cut -d: -f1 /etc/passwd           # (1)!
+    cut -d: -f1,3 /etc/passwd         # (2)!
     ls -l | cut -c1-10                # (3)!
     ```
 
-    1. Extract the first field (username).
+    1. The first field: usernames.
     2. Username and UID.
-    3. First 10 characters of each line.
+    3. The first 10 characters of each line: the permission string.
 
 === ":material-magnify: tee — Split Output"
 
-    Write to a file AND pass through to the next pipe. Essential when you want to save intermediate results.
+    Write the stream to a file *and* pass it on down the pipeline, to save an intermediate result.
 
     ``` bash title="tee in Pipelines"
     find /var/log -name "*.log" | tee found-logs.txt | wc -l   # (1)!
     command | tee output.txt | grep "ERROR"                    # (2)!
     ```
 
-    1. Saves the file list AND prints the count.
-    2. Saves everything to `output.txt`, passes only errors downstream.
+    1. Saves the file list and prints the count.
+    2. Saves everything to `output.txt` and passes it on, where `grep` keeps only the errors.
 
 === ":material-arrow-up-down: head / tail — Limit Output"
 
-    Take only the first or last N lines. Ubiquitous at the end of pipelines.
+    Keep only the first or last N lines; common at the end of a pipeline.
 
     ``` bash title="head and tail in Pipelines"
-    ps aux | sort -k3 -nr | head -5      # (1)!
+    ps aux --sort=-%cpu | head -6        # (1)!
     ls -lt /var/log/ | head -10          # (2)!
-    cat access.log | tail -100           # (3)!
+    tail -n 100 access.log               # (3)!
     ```
 
-    1. Top 5 CPU consumers.
-    2. 10 most recently modified logs.
-    3. Last 100 lines.
+    1. The header line plus the 5 processes using the most CPU.
+    2. The header plus the 9 most recently modified entries.
+    3. The last 100 lines.
 
-!!! tip "awk and sed Are Their Own Languages"
-    Everything shown for `awk` and `sed` above is the pipeline-scale slice — one-liners that solve one problem inline. Both are actually complete, standalone scripting languages: `awk` has variables, functions, and control flow built around a "pattern → action" model, and `sed` has its own addressing and command syntax for editing files in scripts (`-i` for in-place edits, branching, hold space). Whole books exist on each — *sed & awk* (Dougherty & Robbins) and *The AWK Programming Language* (Aho, Kernighan, Weinberger) — because both go far deeper than "extract a column" or "swap a string." Reach for that depth once a one-liner stops being enough.
+!!! tip "awk and sed are languages of their own"
+    The `awk` and `sed` examples above are one-liners. Both are complete languages: `awk` has variables, functions and control flow, organized as pattern-and-action rules, and `sed` has its own addressing, branching and a second buffer for multi-line edits. Each has a book of its own, *sed & awk* (Dougherty and Robbins) and *The AWK Programming Language* (Aho, Kernighan and Weinberger), and both are worth learning properly once a one-liner stops being enough.
 
 ### stderr in Pipelines
 
-A critical detail: **pipes only carry stdout**. stderr bypasses the pipe and goes directly to the terminal.
+**Pipes carry only standard output.** Standard error bypasses the pipe and still goes to the terminal:
 
 ``` bash title="Stderr Bypasses Pipes"
 find / -name "*.conf" | wc -l   # (1)!
@@ -403,100 +410,94 @@ find / -name "*.conf" | wc -l   # (1)!
 
 1. Errors print to the screen; only successful results go to `wc`.
 
-To include stderr in a pipeline:
+To send errors through the pipe too, or to discard them, redirect stream 2 before the pipe:
 
 ``` bash title="Including stderr in Pipelines"
 find / -name "*.conf" 2>&1 | wc -l          # (1)!
 find / -name "*.conf" 2>/dev/null | wc -l   # (2)!
 ```
 
-1. Count everything, including error lines.
-2. Suppress errors, count only results.
+1. Count everything, error lines included. Bash also accepts `|&` as shorthand for `2>&1 |`.
+2. Discard the errors and count only the results.
 
 ---
 
 ## Real-World Pipeline Patterns
 
-Individually, each tool above does one small thing. Chained together during a real incident, they answer specific questions fast — four of the most common ones:
+Each tool above does one small thing. Chained together during an incident, they answer specific questions quickly; these tabs cover four common ones:
 
 === "Log Analysis"
 
-    Find the most common errors in the past hour:
+    Which clients cause the most "not found" responses, and how errors spread over the day:
 
     ``` bash title="Log Analysis Pipeline"
-    grep " 404 " /var/log/nginx/access.log \
-      | awk '{print $1}' \
+    sudo awk '$9 == 404 {print $1}' /var/log/nginx/access.log \
       | sort | uniq -c \
       | sort -nr \
       | head -10                              # (1)!
 
-    journalctl --since "24 hours ago" --until now \
-      | grep -i "error" \
-      | awk '{print $1, $2, substr($3,1,2)}' \
+    journalctl -p err --since "24 hours ago" -o short-iso \
+      | cut -c1-13 \
       | sort | uniq -c                        # (2)!
     ```
 
-    1. What IP addresses are causing the most 404s?
-    2. How many errors per hour in the last day?
+    1. The 10 addresses with the most 404 responses.
+    2. Error-level journal entries per hour over the last day. `-p err` selects by priority instead of searching for the word "error", `-o short-iso` starts each line with a timestamp like `2026-12-18T15`, and `cut -c1-13` keeps only the date and hour, so `uniq -c` counts per hour instead of per second.
 
 === "Process Investigation"
 
-    Find what's consuming resources:
+    Find what's using resources:
 
     ``` bash title="Process Investigation Pipeline"
-    ps aux --sort=-%mem | head -6   # (1)!
+    ps aux --sort=-%mem | head -6         # (1)!
 
-    ps aux | grep "^www-data"       # (2)!
+    ps -u nginx -o pid,rss,etime,args     # (2)!
 
-    ss -tlnp | grep ":8080"         # (3)!
+    sudo ss -tlnp | grep ':8080 '         # (3)!
 
-    ss -s | grep "TCP:"             # (4)!
+    ss -s | grep "TCP:"                   # (4)!
     ```
 
-    1. Top 5 memory consumers (human-readable).
-    2. All processes owned by `www-data`.
-    3. Find processes listening on a port.
-    4. How many connections per state?
+    1. The header plus the 5 processes using the most memory.
+    2. Every process running as `nginx` (`www-data` on Debian and Ubuntu), with its memory in KiB, its running time and its full command line.
+    3. What's listening on port 8080. `-p` shows the owning process, which needs `sudo` for other users' processes.
+    4. A one-line count of TCP connections by state.
 
 === "Disk Space Investigation"
 
-    Find what's eating disk:
+    Find what's using the disk:
 
     ``` bash title="Disk Analysis Pipeline"
-    du -sh /var/* 2>/dev/null | sort -hr | head -10   # (1)!
+    sudo du -xsh /var/* | sort -hr | head -10                                  # (1)!
 
-    find / -type f -size +100M 2>/dev/null \
-      | xargs ls -lh 2>/dev/null \
-      | sort -k5 -hr \
-      | head -10                                      # (2)!
+    sudo find / -xdev -type f -size +100M -exec du -h {} + | sort -hr | head   # (2)!
 
-    find /var/log -name "*.log" -newer /var/log -type f \
-      | xargs ls -lh 2>/dev/null \
-      | sort -k5 -hr                                   # (3)!
+    sudo find /var/log -type f -mtime -1 -exec du -h {} + | sort -hr           # (3)!
     ```
 
-    1. Largest directories in `/var`.
-    2. Largest files anywhere on the system.
-    3. Which log files grew today?
+    1. The largest directories in `/var`.
+    2. The largest files on the root filesystem.
+    3. Log files written to in the last day, largest first.
+
+    [Finding Files](finding_files.md#filtering-by-size) explains `-xdev`, the size rounding rule, and why `-exec du -h {} +` beats piping into `xargs ls`.
 
 === "Config File Work"
 
-    Process configuration files:
+    Read configuration files without the comments:
 
     ``` bash title="Config Processing Pipeline"
-    grep -v "^#" /etc/ssh/sshd_config | grep -v "^$"   # (1)!
+    grep -Ev '^\s*(#|$)' /etc/ssh/sshd_config            # (1)!
 
-    grep -v "^#" /etc/ssh/sshd_config \
-      | grep -v "^$" \
+    grep -Ev '^\s*(#|$)' /etc/ssh/sshd_config \
       | awk '{print $1}' \
-      | sort -u                                         # (2)!
+      | sort -u                                          # (2)!
 
-    grep -v "^#" /etc/ssh/sshd_config | grep "PermitRootLogin"   # (3)!
+    sudo sshd -T | grep -i permitrootlogin               # (3)!
     ```
 
-    1. Find all uncommented settings in a config file.
-    2. Find all unique setting names.
-    3. Check if a setting is enabled.
+    1. Only the active lines: `-v` drops lines that are comments (`#`, possibly indented) or blank.
+    2. The distinct setting names in use.
+    3. What the running configuration *actually* says. Current `sshd_config` files pull in extra files from `/etc/ssh/sshd_config.d/`, so reading one file can miss the setting that wins; `sshd -T` prints the final, combined configuration.
 
 ---
 
@@ -510,10 +511,12 @@ Individually, each tool above does one small thing. Chained together during a re
 | `>>` | Redirect stdout to file (append) | `echo "line" >> log.txt` |
 | `<` | Redirect file to stdin | `sort < names.txt` |
 | `2>` | Redirect stderr to file | `find / 2>/dev/null` |
-| `2>&1` | Redirect stderr to stdout | `command > all.txt 2>&1` |
+| `2>&1` | Redirect stderr to wherever stdout points | `command > all.txt 2>&1` |
+| `<< 'EOF'` | Here document (quoted: no expansion) | `cat << 'EOF' > file` |
+| `<<<` | Here string (adds a newline) | `grep -c x <<< "$var"` |
 | `&>` | Redirect both stdout and stderr | `command &> all.txt` |
-| `\|` | Pipe stdout to next command | `ls \| grep ".conf"` |
-| `\| tee` | Write to file and pass through | `cmd \| tee file.txt \| wc -l` |
+| <code>&#124;</code> | Pipe stdout to next command | <code>ls &#124; grep ".conf"</code> |
+| <code>&#124; tee</code> | Write to file and pass through | <code>cmd &#124; tee file.txt &#124; wc -l</code> |
 
 ### Pipeline Toolkit
 
@@ -524,7 +527,7 @@ Individually, each tool above does one small thing. Chained together during a re
 | `sort` | Sort lines alphabetically |
 | `sort -n` | Sort numerically |
 | `sort -hr` | Sort human-readable sizes, largest first |
-| `uniq` | Remove consecutive duplicates |
+| `uniq` | Collapse adjacent duplicates (sort first) |
 | `uniq -c` | Count occurrences |
 | `wc -l` | Count lines |
 | `head -N` | Keep first N lines |
@@ -539,9 +542,9 @@ Individually, each tool above does one small thing. Chained together during a re
 ## Practice Exercises
 
 ??? question "Exercise 1: Build a Log Analysis Pipeline"
-    Using `/var/log/auth.log` (or `/var/log/secure` on RHEL), build a pipeline that:
+    Using the SSH server's journal (`journalctl -u sshd` on the RHEL family, `-u ssh` on Debian and Ubuntu), build a pipeline that:
 
-    1. Shows only lines containing "Failed"
+    1. Shows only lines containing "Failed password"
     2. Extracts the source IP address (the IP after "from" in the line)
     3. Counts how many failed attempts per IP
     4. Sorts by count, highest first
@@ -549,47 +552,48 @@ Individually, each tool above does one small thing. Chained together during a re
 
     ??? tip "Solution"
         ``` bash title="Log Analysis Pipeline"
-        grep "Failed" /var/log/auth.log \
-          | awk '/from/{print $(NF-3)}' \
+        sudo journalctl -u sshd -o cat \
+          | grep "Failed password" \
+          | awk '{print $(NF-3)}' \
           | sort \
           | uniq -c \
           | sort -nr \
           | head -5
         ```
 
-        The `awk` pattern prints the field 3 from the end (`NF-3`) — on typical auth.log "Failed password" lines, this is the IP address.
+        `-o cat` prints only the messages, without timestamps. A failed attempt reads `Failed password for root from 198.51.100.4 port 22 ssh2` (or `for invalid user admin from …`), so counting back from the end of the line, the address is always fourth from last: `$NF` is the last field, and `$(NF-3)` is three before it. Counting from the end works where counting from the start can't, because the number of words before "from" varies.
 
 ??? question "Exercise 2: Redirect and Tee"
-    Run a disk space analysis (`du -sh /var/* 2>/dev/null`) that:
+    Run a disk space analysis (`sudo du -sh /var/*`) that:
 
-    1. Saves the complete output to `/tmp/disk-report.txt`
-    2. Simultaneously shows only entries larger than 1GB on the terminal
+    1. Saves the complete output to `~/disk-report.txt`
+    2. At the same time, shows only the entries of 1 GB or more on the terminal
 
     ??? tip "Solution"
         ``` bash title="tee with Filtering"
-        du -sh /var/* 2>/dev/null | tee /tmp/disk-report.txt | grep "^[0-9]*G"
+        sudo du -sh /var/* | tee ~/disk-report.txt | grep -E '^[0-9.]+G'
         ```
 
-        `tee` saves everything to the file; the pipe after `tee` sends the same data to `grep`, which filters for lines starting with a size in gigabytes.
+        `tee` saves everything to the file and passes the same lines on to `grep`, which keeps those whose size ends in `G`. The pattern needs the `.` in `[0-9.]`, because `du -h` writes sizes such as `1.2G`, and `+` (one or more) rather than `*`: `^[0-9]*G` would also match a line that starts with a `G` and no digits at all.
+
+        `du` can also do the filtering itself: `sudo du -sh -t 1G /var/*` shows only entries of at least 1 GB.
 
 ??? question "Exercise 3: Separate stdout and stderr"
     Run `find / -name "sshd_config"` and:
 
-    1. Save only the successful results (stdout) to `/tmp/found.txt`
+    1. Save only the successful results (stdout) to `~/found.txt`
     2. Discard all "Permission denied" errors (stderr)
     3. Print the count of found files to the terminal
 
     ??? tip "Solution"
         ``` bash title="Separate Streams"
-        find / -name "sshd_config" 2>/dev/null > /tmp/found.txt
-        wc -l < /tmp/found.txt
+        find / -name "sshd_config" 2>/dev/null > ~/found.txt
+        wc -l < ~/found.txt
 
-        find / -name "sshd_config" 2>/dev/null | tee /tmp/found.txt | wc -l   # (1)!
+        find / -name "sshd_config" 2>/dev/null | tee ~/found.txt | wc -l   # (1)!
         ```
 
-        1. Or do it in one pipeline — `tee` saves the results while `wc -l` counts them.
-
-That ten-minute investigation from the opening — `cat | grep | awk | sort | uniq -c | sort -nr | head` — is nothing more than the two ideas in this article, chained: redirection controls where a stream starts or ends, and pipes control what happens to it in between. Once both are second nature, you stop looking up pipeline recipes and start building the one you need on the spot.
+        1. Or in one pipeline: `tee` saves the results while `wc -l` counts them.
 
 ---
 
@@ -600,16 +604,13 @@ That ten-minute investigation from the opening — `cat | grep | awk | sort | un
 - **`2>/dev/null`** — silence errors; ubiquitous in `find` and other commands that hit permission-denied directories
 - **`2>&1`** — merge stderr into stdout; essential when capturing all output to a file
 - **`|`** pipes only stdout — to include stderr, add `2>&1` before the pipe
+- **Here documents** — quote the marker (`<< 'EOF'`) unless you want variables expanded; `sudo tee file > /dev/null` to write as root
 - **Build pipelines incrementally** — add one stage at a time, verify output, then extend
-- **Core toolkit:** `grep`, `sort`, `uniq -c`, `wc -l`, `head`, `tail`, `awk`, `sed`, `cut`, `tee`
+- **Core toolkit:** `grep`, `sort`, `uniq -c`, `wc -l`, `head`, `tail`, `awk`, `sed`, `cut`, `tee`; most of them read files directly, so `cat file |` is rarely needed
 
 ## What's Next?
 
-Pipes flow data between commands, and the most common thing you'll do with that data is search it. `grep` is the workhorse of Linux text processing — and it deserves its own deep dive.
-
-Head to **[grep](grep.md)** to learn regular expressions, recursive searching, context flags, and the patterns that turn `grep` from a simple filter into a powerful investigation tool.
-
-If you're following the [Debugging With Nothing But a Terminal](https://bradpenney.io/pathways/nothing-but-a-terminal) pathway, that's the same next step.
+[grep](grep.md) is next: the filter used in most pipelines, with regular expressions, context around matches, and recursive search.
 
 ---
 
@@ -625,12 +626,12 @@ If you're following the [Debugging With Nothing But a Terminal](https://bradpenn
 
 ### Deep Dives
 
-- [The Art of Command Line: Data Wrangling](https://github.com/jlevy/the-art-of-command-line#data-wrangling) — practical pipeline patterns
-- [Bash Redirections Cheat Sheet](https://wiki.bash-hackers.org/howto/redirection_tutorial) — Bash Hackers Wiki on redirection
+- [The Art of Command Line: Processing Files and Data](https://github.com/jlevy/the-art-of-command-line#processing-files-and-data) — practical pipeline patterns
+- [Bash Hackers Wiki: Illustrated Redirection Tutorial](https://bash-hackers.gabe565.com/howto/redirection_tutorial/) — how each redirection changes the file descriptor table, step by step (community-hosted archive of the original wiki)
 - [Unix Philosophy](https://en.wikipedia.org/wiki/Unix_philosophy) — why pipes exist and why they work
 
 ### Official Documentation
 
 - [GNU Coreutils Manual](https://www.gnu.org/software/coreutils/manual/) — sort, uniq, wc, tee, head, tail
-- [GNU Bash Manual: Redirections](https://www.gnu.org/software/bash/manual/bash.html#Redirections) — complete redirect reference
+- [GNU Bash Manual: Redirections](https://www.gnu.org/software/bash/manual/bash.html#Redirections) — complete redirect reference, including here documents and here strings
 

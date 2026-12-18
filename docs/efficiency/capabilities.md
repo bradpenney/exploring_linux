@@ -87,7 +87,7 @@ capsh --decode=00000000a80425fb    # (1)!
 
 ## The Capability Sets
 
-A process doesn't hold a single list of capabilities. It holds several, and they interact. You don't need to memorise the algebra, but you do need to know the roles, because tooling and documentation name these sets constantly:
+A process holds several sets of capabilities, not just one, and they interact. You don't need to memorise the algebra, but you do need to know the roles, because tooling and documentation name these sets constantly:
 
 - **Permitted** — the capabilities a process is *allowed* to use. The upper bound on its power.
 - **Effective** — the capabilities currently *active* and actually checked by the kernel. A process can hold a permitted capability but keep it inactive until needed.
@@ -177,7 +177,7 @@ That's the same least-privilege idea you'd apply to a plain systemd service, sca
     - **`CAP_SYS_ADMIN` is not "a small privilege."** It bundles so many operations that granting it is close to granting root. If a fix calls for it, look harder for a narrower capability first.
     - **Capabilities don't override the bounding set.** You can't grant a capability that's been dropped from the bounding set — that drop is permanent for the process and its children by design.
     - **File capabilities need a supporting filesystem.** They're stored in extended attributes. A filesystem mounted `nosuid`, or one that doesn't support xattrs, won't honour them.
-    - **Effective isn't the same as permitted.** A process can hold a capability in its permitted set but keep it out of effective until the moment it needs it — a program acquiring a capability is not necessarily using it yet.
+    - **Permitted and effective are different states.** A process can hold a capability in its permitted set but keep it out of effective until the moment it needs it — a program acquiring a capability is not necessarily using it yet.
 
 ---
 

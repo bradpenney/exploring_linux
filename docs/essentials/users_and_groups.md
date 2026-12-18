@@ -1,7 +1,7 @@
 ---
 date: "2026-04-04 18:47"
-title: Users and Groups in Linux - User Account Management
-description: Master Linux user and group management — useradd, usermod, groupadd, service accounts, and the /etc/passwd and /etc/group files every sysadmin reads.
+title: "Users and Groups in Linux: User Account Management"
+description: "Manage Linux users and groups with useradd, usermod and groupadd: the /etc/passwd and /etc/group files, service accounts, onboarding, and locking an account properly."
 ---
 
 # Users and Groups
@@ -29,71 +29,82 @@ description: Master Linux user and group management — useradd, usermod, groupa
 !!! tip "Prerequisites"
     For understanding your own access level — checking your groups, `sudo -l`, and why you get "Permission denied" — see [Understanding Your Permissions](../day_one/permissions.md) in Day One.
 
-New team member starting Monday. They need access to the database logs but not the application secrets. The monitoring service needs to run as its own user so a compromise doesn't give an attacker root. The DevOps team needs a shared directory where everyone can write but only their own files.
+A new team member starts Monday and needs to read the application logs but not its secrets. A monitoring agent needs to run as its own user, so that a flaw in it doesn't hand an attacker root. Someone leaves, and their access has to end today.
 
-Every one of these situations comes down to user and group management. It's one of the most routine tasks in Linux administration — and one where a mistake (like forgetting the `-a` flag in `usermod`) can silently remove access and cause a production incident.
+Each of those is a job for user and group management. It's routine work, with a few traps that fail silently: forgetting one flag removes a user from every group they had, and the obvious way to "lock" an account leaves SSH keys working. This article starts with how Linux identifies users and the files that define them, then covers managing users, groups and service accounts, and ends with the scenarios above.
 
 ---
 
 ## Where You Might Have Seen This
 
-If you've worked with Active Directory, the mental model transfers directly. AD has users, security groups, and service accounts — so does Linux. The mechanics are different (command line vs. GUI, local files vs. LDAP) but the concepts are identical:
+Active Directory (AD) has users, security groups and service accounts, and so does Linux. A standalone Linux server keeps them in local files rather than a directory service, and you manage them from the command line:
 
 | Active Directory | Linux Equivalent |
 |-----------------|-----------------|
 | User account | User account (`/etc/passwd`) |
 | Security group | Group (`/etc/group`) |
-| Service account | System account (UID < 1000, `nologin` shell) |
+| Service account | System account (low UID, `nologin` shell) |
 | Group membership | Secondary groups (`usermod -aG`) |
-| Disable account | Lock account (`usermod -L`) |
+| Disable account | Lock and expire the account (`usermod -L -e 1`) |
 | Password policy | Password aging (`chage`) |
 
-One key difference: on Linux, every user has a primary group (set at creation) plus any number of secondary groups. Group membership determines file access, which tool you can run (`docker`, `sudo`), and what directories you can enter. Getting group membership wrong is the most common access problem you'll troubleshoot.
+Linux servers can also join an AD domain, usually through SSSD (the System Security Services Daemon) and `realm join`. Domain users then work like local ones, but they don't appear in `/etc/passwd`; `getent passwd username` looks a user up in every source the system uses, local files and the domain alike.
+
+One difference from AD: every Linux user has exactly one primary group, set at creation, plus any number of secondary groups. Group membership decides which files a user can reach, which privileged tools they can use (`sudo`, for example), and which directories they can enter, so it's where most access problems end up.
 
 !!! tip "useradd vs adduser"
-    On Debian and Ubuntu, `adduser` is a higher-level interactive wrapper that prompts for information and sets up home directories with sensible defaults. `useradd` is the lower-level command that works identically on all distributions — RHEL, Ubuntu, Debian, Arch. For scripting, cross-distro work, or if you're on RHEL/Fedora, always use `useradd`. For interactive Debian/Ubuntu use, `adduser` is friendlier and harder to misconfigure.
+    On Debian and Ubuntu, `adduser` is an interactive wrapper that prompts for details and applies the distribution's defaults. `useradd` is the lower-level command found on every distribution. On the RHEL family, `adduser` is just another name for `useradd`. Use `useradd` in scripts and anywhere the same commands must work on both families; on Debian and Ubuntu, `adduser` is the friendlier choice at the keyboard.
+
+    The two families differ in one default: `useradd` creates a home directory automatically on the RHEL family, but not on Debian or Ubuntu. Passing `-m` makes it explicit on both.
 
 ---
 
 ## How Linux Identifies Users
 
-Linux doesn't track users by name internally — it tracks them by **UID** (User ID), a number. The username is just a human-readable alias.
+The kernel doesn't know users by name. It tracks every user by a number, the **UID** (user ID), and every group by a **GID** (group ID); names are labels looked up when something needs to show them:
 
 ``` bash title="See the Numeric IDs Behind Usernames"
 id jsmith
-# uid=1001(jsmith) gid=1001(jsmith) groups=1001(jsmith),1002(developers),27(sudo)
+# uid=1001(jsmith) gid=1001(jsmith) groups=1001(jsmith),1002(developers),10(wheel)
 ```
 
+`gid=1001(jsmith)` is a *user private group*: both families create a group with the same name as each new user, as that user's primary group. `wheel` is the RHEL family's administrators group; Debian and Ubuntu call it `sudo`.
+
 ### The UID Ranges
+
+The numbers fall into ranges, set in `/etc/login.defs`:
 
 | UID Range | Type | Examples |
 |-----------|------|---------|
 | `0` | Root | `root` — full system access |
-| `1–999` | System accounts | `nginx`, `postgres`, `www-data`, `nobody` |
+| `1–999` | System accounts | `nginx`, `www-data`, `chrony`, `sshd` |
 | `1000+` | Regular users | `jsmith`, `alice`, `bob` |
+| `65534` | `nobody` | The "no one in particular" account, outside both ranges |
 
-**System accounts** (UIDs 1–999) are created by packages for services to run under. They typically have no login shell and no home directory in `/home`. This isolation limits the damage from a compromised service — if nginx is exploited, the attacker gets `www-data`, not root.
+The exact split varies a little: the RHEL family hands out system UIDs from 201 up (the lower numbers are reserved for fixed assignments), and Debian from 100 up. Only UID `0` is special to the kernel; the ranges are conventions that tools such as `useradd -r` follow.
+
+**System accounts** are created by packages for services to run under. They usually have no login shell and no home directory in `/home`. The point is isolation: if nginx is exploited, the attacker gets the `nginx` (or `www-data`) account's access, not root's.
 
 ---
 
 ## The Identity Files
 
-Two files in `/etc/` define every user and group on the system.
+Three files in `/etc/` define every local user and group, and a fourth, `/etc/gshadow`, holds the rarely used group passwords.
 
 ### /etc/passwd — User Accounts
 
-Despite the name, `/etc/passwd` doesn't contain passwords (they moved to `/etc/shadow` decades ago). It defines every user account:
+Despite the name, `/etc/passwd` doesn't contain passwords; they moved to `/etc/shadow` decades ago, because `/etc/passwd` has to be readable by everyone. It defines every local account:
 
 ``` bash title="Viewing /etc/passwd"
-cat /etc/passwd | grep -E "^root|^jsmith|^www-data"
+grep -E '^(root|nginx|jsmith):' /etc/passwd
 # root:x:0:0:root:/root:/bin/bash
-# www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+# nginx:x:986:984:Nginx web server:/var/lib/nginx:/sbin/nologin
 # jsmith:x:1001:1001:John Smith:/home/jsmith:/bin/bash
 ```
 
 Each line has seven colon-separated fields:
 
-```
+``` text title="The Seven Fields"
 username : password : UID : GID : comment : home_dir : shell
 jsmith   :    x     : 1001: 1001: John Smith: /home/jsmith : /bin/bash
 ```
@@ -108,33 +119,34 @@ jsmith   :    x     : 1001: 1001: John Smith: /home/jsmith : /bin/bash
 | `home_dir` | Home directory path |
 | `shell` | Login shell (`/bin/bash`, `/usr/sbin/nologin`, `/bin/false`) |
 
-**The shell field** is how you identify service accounts. `/usr/sbin/nologin` means the account exists (for file ownership, process identity) but can't be logged into interactively.
+**The shell field** is how to spot a service account. `/usr/sbin/nologin` (or `/sbin/nologin`, the same program) means the account exists to own files and run processes, but nobody can log in to it interactively.
 
 ### /etc/group — Group Definitions
 
+`/etc/group` lists every local group and its members:
+
 ``` bash title="Viewing /etc/group"
-cat /etc/group | grep -E "^developers|^sudo|^docker"
-# sudo:x:27:jsmith,alice
+grep -E '^(wheel|developers):' /etc/group
+# wheel:x:10:jsmith,alice
 # developers:x:1002:jsmith,bob,carol
-# docker:x:998:jsmith
 ```
 
-Each line: `group_name:password:GID:member_list`
+Each line is `group_name:password:GID:member_list`.
 
-The member list shows users who have this as a *secondary* group. A user's *primary* group is set in `/etc/passwd`.
+The member list holds only the users who have this as a *secondary* group. Users whose *primary* group it is aren't listed here, because the primary group is recorded in their `/etc/passwd` line; `getent group` and `id` are the reliable way to see everyone.
 
 ### /etc/shadow — Password Hashes
 
-`/etc/shadow` stores the actual password hashes, readable only by root:
+`/etc/shadow` holds the password hashes (one-way scrambles of the passwords) and the password-aging settings. Only root can read it:
 
 ``` bash title="Viewing /etc/shadow (requires root)"
-sudo cat /etc/shadow | grep jsmith
-# jsmith:$6$random$longhashhere...:19400:0:99999:7:::
+sudo getent shadow jsmith
+# jsmith:$y$j9T$...:20440:0:99999:7:::
 ```
 
-Fields: `username:hash:last_changed:min_age:max_age:warn_days:inactive:expiry`
+The fields are `username:hash:last_changed:min_age:max_age:warn_days:inactive:expiry`, plus a reserved ninth. The `$y$` prefix names the hashing method, here yescrypt, the default on current Fedora, Debian and Ubuntu (RHEL 9 still uses SHA-512, shown as `$6$`). A hash starting with `!` belongs to a locked password. `last_changed` and `expiry` count days since 1 January 1970.
 
-You rarely read this directly. The `passwd`, `chage`, and `usermod` commands manage it for you.
+You rarely need to read the file itself. `passwd`, `chage` and `usermod` manage it, and `sudo chage -l jsmith` shows the aging settings in readable form.
 
 ---
 
@@ -142,19 +154,21 @@ You rarely read this directly. The `passwd`, `chage`, and `usermod` commands man
 
 ### Creating Users
 
-``` bash title="useradd — Create a User Account"
-useradd -m -s /bin/bash jsmith                                     # (1)!
-useradd -m -s /bin/bash -c "John Smith" -u 1050 jsmith             # (2)!
-useradd -r -s /usr/sbin/nologin -c "My Application Service" myapp   # (3)!
-passwd jsmith                                                      # (4)!
-# New password: [enter password]
-# Retype new password: [confirm]
+All the commands in this section change system accounts, so they run with `sudo`:
+
+``` bash title="⚠️ Caution (Modifies Accounts): useradd"
+sudo useradd -m -s /bin/bash jsmith                                     # (1)!
+sudo useradd -m -s /bin/bash -c "John Smith" -u 1050 jsmith             # (2)!
+sudo useradd -r -s /usr/sbin/nologin -c "My Application Service" myapp  # (3)!
+sudo passwd jsmith                                                      # (4)!
+# New password:
+# Retype new password:
 ```
 
-1. Basic user with a home directory.
-2. With a comment (full name) and a specific UID.
-3. A service account — no home directory, no login shell.
-4. Set the password immediately.
+1. A regular user with a home directory and Bash as the login shell.
+2. The same, with a comment (the full name) and a chosen UID. Fixed UIDs matter when the same account must own files on several servers, such as on a shared network filesystem.
+3. A service account: system UID range, no home directory, no login shell.
+4. Set a password. For servers reached over SSH, users usually log in with keys, and the password matters only for `sudo`; the [Getting Access](../day_one/getting_access.md#password-or-key) article covers keys.
 
 | Flag | Meaning |
 |------|---------|
@@ -164,70 +178,84 @@ passwd jsmith                                                      # (4)!
 | `-u 1050` | Specify UID |
 | `-g groupname` | Set primary group |
 | `-G group1,group2` | Set supplementary groups |
-| `-r` | Create a system account (UID in system range) |
+| `-r` | Create a system account (UID in the system range, no home directory) |
 | `-d /custom/home` | Set custom home directory |
 
 ### Modifying Users
 
+`usermod` changes an existing account:
+
 ``` bash title="usermod — Modify an Existing User"
-usermod -aG developers jsmith         # (1)!
-usermod -aG developers,docker jsmith  # (2)!
-usermod -s /bin/zsh jsmith            # (3)!
-usermod -d /opt/jsmith -m jsmith      # (4)!
-usermod -L jsmith                     # (5)!
-usermod -U jsmith                     # (6)!
-usermod -e 2026-12-31 jsmith          # (7)!
+sudo usermod -aG developers jsmith           # (1)!
+sudo usermod -aG developers,auditors jsmith  # (2)!
+sudo usermod -s /bin/zsh jsmith              # (3)!
+sudo usermod -d /opt/jsmith -m jsmith        # (4)!
+sudo usermod -L -e 1 jsmith                  # (5)!
+sudo usermod -U -e "" jsmith                 # (6)!
+sudo usermod -e 2026-12-31 jsmith            # (7)!
 ```
 
-1. Add a user to a supplementary group. **The `-a` (append) flag is critical** — without it, `usermod -G developers jsmith` *replaces* all supplementary groups with just `developers`, removing the user from every other group. Forgetting `-a` is a common cause of production access incidents.
-2. Add to multiple groups at once.
+1. Add the user to a secondary group. Without `-a` (append), `-G` *replaces* every secondary group with the list given; the warning below covers it.
+2. Add to several groups at once.
 3. Change the login shell.
-4. Change the home directory (`-m` moves the existing files).
-5. Lock an account (disable login).
-6. Unlock an account.
-7. Set an account expiry date.
+4. Change the home directory (`-m` moves the existing files to it).
+5. Lock the account, SSH keys included; [Deleting Users](#deleting-users) below explains why both flags are needed.
+6. Unlock it: restore the password and clear the expiry date.
+7. Set the account to expire on a date, for contractors and temporary access.
 
-!!! warning "Never Forget -a When Adding to Groups"
-    `usermod -G developers jsmith` without `-a` removes `jsmith` from ALL other groups (sudo, docker, etc.) and sets `developers` as the only supplementary group. This can immediately break access and is a common cause of "why does X no longer work?" incidents.
+!!! warning "Never forget `-a` when adding to groups"
+    `usermod -G developers jsmith` without `-a` removes `jsmith` from every other secondary group (`wheel` or `sudo`, and anything else) and leaves `developers` as the only one. Nothing warns you; the user finds out when something stops working. Always write `usermod -aG`, or use `gpasswd -a jsmith developers`, which can only add.
 
-    **Always:** `usermod -aG groupname username`
+Group changes don't reach sessions that are already running: a process's groups are fixed when it starts. The user picks up a new group at their next login, which for SSH means a new connection.
 
 ### Deleting Users
 
-``` bash title="userdel — Remove a User Account"
-userdel jsmith                              # (1)!
-userdel -r jsmith                           # (2)!
-find / -user jsmith 2>/dev/null | head -20  # (3)!
+Removing an account is usually the last step, after locking it and reviewing what it owns. Locking comes first, and it takes more than the obvious command. `usermod -L` (and `passwd -l`, which does the same) only disables the *password*: it puts `!` in front of the hash. A user with an SSH key can still log in. Setting the account's expiry date to day 1 (2 January 1970) blocks every kind of login, keys included:
+
+``` bash title="Locking an Account"
+sudo usermod -L -e 1 jsmith         # (1)!
+sudo loginctl terminate-user jsmith # (2)!
 ```
 
-1. Remove the user (keep their home directory).
-2. Remove the user **and** their home directory.
-3. Find files owned by the user before deleting — orphaned files show a bare UID afterward.
+1. Lock the password and expire the account; the `usermod` man page gives the same advice.
+2. End any sessions and processes the user still has running.
 
-Before deleting, check what files the user owns — especially in shared directories. After deletion, those files show as orphaned (UID only, no username) in `ls -l`.
+``` bash title="🚨 DANGER (Destructive): userdel"
+sudo find / -xdev -user jsmith | head -20   # (1)!
+sudo userdel jsmith                         # (2)!
+sudo userdel -r jsmith                      # (3)!
+```
+
+1. ✅ Safe (Read-Only): files the user owns outside their home directory. Run it *before* deleting, while the name still resolves.
+2. Remove the account, keeping the home directory.
+3. Remove the account **and** the home directory and mail spool. There's no undo.
+
+After deletion, files the user owned elsewhere show a bare UID in `ls -l`, and a new account created later with the same UID inherits them. [Finding Files](finding_files.md#practice-exercises) shows how to find such files with `-nouser`.
 
 ---
 
 ## Managing Groups
 
-``` bash title="Group Management Commands"
-groupadd developers              # (1)!
-groupadd -g 1050 developers      # (2)!
-usermod -aG developers jsmith    # (3)!
-gpasswd -d jsmith developers     # (4)!
-groupdel developers              # (5)!
-groups jsmith                    # (6)!
-# jsmith : jsmith developers sudo docker
+Groups have their own small set of commands:
 
-id jsmith                        # (7)!
-# uid=1001(jsmith) gid=1001(jsmith) groups=1001(jsmith),1002(developers),27(sudo),998(docker)
+``` bash title="Group Management Commands"
+sudo groupadd developers              # (1)!
+sudo groupadd -g 1050 developers      # (2)!
+sudo usermod -aG developers jsmith    # (3)!
+sudo gpasswd -d jsmith developers     # (4)!
+sudo groupdel developers              # (5)!
+groups jsmith                         # (6)!
+# jsmith : jsmith wheel developers
+
+id jsmith                             # (7)!
+# uid=1001(jsmith) gid=1001(jsmith) groups=1001(jsmith),10(wheel),1002(developers)
 ```
 
 1. Create a new group.
 2. Create with a specific GID.
 3. Add a user to a group (same as `usermod -aG`).
 4. Remove a user from a group.
-5. Delete a group.
+5. Delete a group. It refuses while the group is any user's primary group.
 6. Check group membership.
 7. The fuller view — numeric IDs alongside every group.
 
@@ -235,68 +263,56 @@ id jsmith                        # (7)!
 
 ## Switching Users
 
+There are two ways to act as another user. `su` asks for the *target* user's password; `sudo` asks for *your own* and checks the sudo rules:
+
 ``` bash title="Switching User Context"
-su - jsmith                                      # (1)!
-su jsmith                                        # (2)!
-su - jsmith -c "ls -la ~"                        # (3)!
-su -                                             # (4)!
-sudo su -                                        # (5)!
-sudo -u www-data cat /var/www/html/index.html    # (6)!
-sudo -u postgres psql -c "SELECT version();"     # (7)!
+su - jsmith                                                   # (1)!
+su - jsmith -c 'ls -l ~'                                      # (2)!
+sudo -i                                                       # (3)!
+sudo -u jsmith -i                                             # (4)!
+sudo -u nginx test -r /var/www/myapp/index.html && echo ok    # (5)!
 ```
 
-1. Switch to another user (requires their password). The hyphen loads jsmith's environment — `PATH`, variables, working directory.
-2. Switch *without* loading their environment — usually not what you want.
-3. Run a single command as another user.
-4. Switch to root (requires the root password, or sudo).
-5. Become root via sudo, if you have sudo access.
-6. Run a command as another user with sudo.
-7. Another `sudo -u` example — run `psql` as the postgres user.
+1. Become `jsmith`, which needs `jsmith`'s password. The hyphen starts a login shell, with `jsmith`'s environment and home directory.
+2. Run one command as `jsmith`.
+3. A root login shell through `sudo`, using your own password. `su -` alone would need *root's* password, and many systems, Ubuntu included, have no root password set at all.
+4. A login shell as another user, through `sudo`: the usual way for an administrator to become a user without knowing their password.
+5. Check whether the `nginx` account can read a file (`www-data` on Debian and Ubuntu). Testing as the service account is the quickest way to settle a "Permission denied" from a service.
 
-**`su -` vs `su`:** Always use `su -` (with the dash). Without it, you switch user but keep your current environment — your `PATH`, variables, and working directory. With `-`, you get a proper login shell that sources the user's environment, which is almost always what you actually need.
+**`su -` vs `su`:** use the hyphen. Without it, you change user but keep your current working directory and most of your environment, including variables like `PATH`, so commands may not behave as they would for that user.
 
 ---
 
 ## Service Accounts: A Critical Pattern
 
-Service accounts are non-login user accounts created for applications to run under. This is a fundamental security pattern.
+A service account is a user that no person logs in as, created so that one application runs with only the access it needs:
 
 <figure markdown>
-![A request reaches an nginx worker running as the service account www-data. Reading the web files in /var/www/html, owned by www-data, is allowed. Reading the app secrets in /etc/myapp/secrets, root:root with mode 600, is denied. Writing its own config, /etc/nginx/nginx.conf, root:root with mode 644, is denied: 644 lets it read the file but not write it. If nginx is compromised, the attacker inherits www-data, not root.](../images/users_and_groups/service_account.svg){ width="900" }
+![A request reaches an nginx worker running as the service account www-data. Reading the web files in /var/www/html/index.html, root:www-data with mode 640, is allowed through its group, though it cannot change the file. Reading the app secrets in /etc/myapp/secrets, root:root with mode 600, is denied. Writing its own config, /etc/nginx/nginx.conf, root:root with mode 644, is denied: 644 lets it read the file but not write it. If nginx is compromised, the attacker inherits www-data, not root.](../images/users_and_groups/service_account.svg){ width="900" }
 <figcaption>The service account bounds what a compromised daemon can reach.</figcaption>
 </figure>
 
-The web server can only access what it needs. A compromise gives the attacker `www-data` privileges, not root.
+The web server reads its content through its group, and can't change that content, read other applications' secrets, or rewrite its own configuration. A compromise gives the attacker those limits, not root.
 
 ``` bash title="Creating a Service Account"
-useradd \
-  -r \                          # (1)!
-  -s /usr/sbin/nologin \        # (2)!
-  -d /opt/myapp \               # (3)!
-  -c "My Application Service" \ # (4)!
-  myapp
-
-mkdir -p /opt/myapp             # (5)!
-chown myapp:myapp /opt/myapp
-chmod 750 /opt/myapp
-
-su - myapp                      # (6)!
+sudo useradd -r -s /usr/sbin/nologin -d /var/lib/myapp -c "My Application Service" myapp   # (1)!
+sudo install -d -o myapp -g myapp -m 750 /var/lib/myapp                                      # (2)!
+sudo su - myapp                                                                              # (3)!
 # This account is currently not available.
 ```
 
-1. System account — UID in the system range (< 1000).
-2. No interactive login.
-3. Home directory = the application directory.
-4. Description / comment.
-5. Create the application directory, owned by the service account.
-6. Verify the account can't be logged into.
+1. `-r` makes a system account (system UID range, no home directory created), `-s` blocks interactive login, `-d` records `/var/lib/myapp`, the standard place for a service's state, as its home, and `-c` describes it.
+2. `install -d` creates the directory with its owner, group and mode in one step.
+3. Confirm that nobody can log in as the account, root included.
 
-**Key service account conventions:**
+**Service account conventions:**
 
-- Use `-r` for system UID range (under 1000)
-- Always set shell to `/usr/sbin/nologin` or `/bin/false`
-- Grant only the permissions the application needs, nothing more
-- Name it after the application: `nginx`, `postgres`, `myapp`
+- Use `-r`, so the UID comes from the system range
+- Set the shell to `/usr/sbin/nologin`
+- Let the account write only its own state and logs; its code and configuration stay owned by root
+- Name it after the application: `nginx`, `chrony`, `myapp`
+
+For a service run by systemd, there's an option that needs no account at all: `DynamicUser=yes` in the unit file makes systemd create a throwaway UID each time the service starts. `man systemd.exec` describes it.
 
 ---
 
@@ -304,95 +320,93 @@ su - myapp                      # (6)!
 
 === "New Team Member Onboarding"
 
-    A new developer needs access to: login, read application logs, use Docker.
+    A new developer needs to log in, belong to the team group, and read the system logs.
 
     ``` bash title="Onboard a New Developer"
-    useradd -m -s /bin/bash -c "Jane Developer" jdev   # (1)!
-    passwd jdev                                        # (2)!
-    usermod -aG developers jdev                        # (3)!
-    usermod -aG docker jdev                            # (4)!
-    usermod -aG adm jdev                               # (5)!
-    chage -d 0 jdev                                    # (6)!
-    id jdev                                            # (7)!
-    # uid=1002(jdev) gid=1002(jdev) groups=1002(jdev),1002(developers),998(docker),4(adm)
+    sudo useradd -m -s /bin/bash -c "Jane Developer" jdev   # (1)!
+    sudo passwd jdev                                        # (2)!
+    sudo chage -d 0 jdev                                    # (3)!
+    sudo usermod -aG developers,systemd-journal jdev        # (4)!
+    id jdev                                                 # (5)!
+    # uid=1003(jdev) gid=1003(jdev) groups=1003(jdev),1002(developers),190(systemd-journal)
     ```
 
     1. Create the account.
-    2. Set an initial password — they'll change it on first login.
-    3. Add to the team group.
-    4. Grant Docker access.
-    5. Let them read most log files (the `adm` group).
-    6. Force a password change on first login.
-    7. Verify.
+    2. Set a temporary password, used for `sudo`; they log in with an SSH key.
+    3. Force a password change at first use.
+    4. Add the team group, and `systemd-journal`, which can read the whole system journal on both families. On Debian and Ubuntu, `adm` also reads the classic files in `/var/log`.
+    5. Verify.
+
+    !!! danger "Don't add developers to the `docker` group"
+        Membership of the `docker` group is equivalent to root: anyone in it can start a container that mounts the host's root filesystem. [Understanding Your Permissions](../day_one/permissions.md) explains why. Rootless Podman lets developers run containers as themselves, with no group to grant.
 
 === "Offboarding a User"
 
-    Developer leaving. Disable access immediately, audit their files, remove account later.
+    A developer is leaving: end their access now, review what they own, and remove the account later.
 
     ``` bash title="Offboard a Developer"
-    usermod -L jsmith                                          # (1)!
-    passwd -l jsmith                                           # (2)!
-    ps -u jsmith                                               # (3)!
-    find /home /opt /var -user jsmith 2>/dev/null | head -30   # (4)!
-    userdel -r jsmith                                          # (5)!
-    find / -nouser 2>/dev/null | head -10                      # (6)!
+    sudo usermod -L -e 1 jsmith                         # (1)!
+    sudo loginctl terminate-user jsmith                 # (2)!
+    sudo crontab -l -u jsmith                           # (3)!
+    sudo grep -rn jsmith /etc/sudoers /etc/sudoers.d/   # (4)!
+    sudo find / -xdev -user jsmith | head -30           # (5)!
+    sudo userdel -r jsmith                              # (6)!
     ```
 
-    1. Lock the account immediately — disables login without deleting.
-    2. Also lock the password.
-    3. Check what's currently running as this user.
-    4. Find files they own — review before deletion.
-    5. After the review period, remove the account and home directory.
-    6. Orphaned files now show a UID only — reassign or remove them.
+    1. Lock the password *and* expire the account, so SSH keys stop working too.
+    2. End any sessions and processes still running as the user.
+    3. Scheduled jobs that would otherwise keep running under their name.
+    4. Personal sudo rules, which outlive the account unless removed.
+    5. Files they own outside their home directory: review these, and give anything still needed to a team account.
+    6. After the review period, remove the account and home directory.
+
+    On a server joined to a directory such as AD, disabling the account in the directory is the step that matters; the local commands above are for local accounts.
 
 === "Deploying an Application Service"
 
-    New application needs to run as its own user with access to specific directories.
+    A new application needs to run as its own user, reading its code and configuration and writing only its own state.
 
     ``` bash title="Set Up Application Service Account"
-    useradd -r -s /usr/sbin/nologin -c "Payment Service" payment-svc   # (1)!
-
-    mkdir -p /opt/payment/{app,config,logs}   # (2)!
-
-    chown -R payment-svc:payment-svc /opt/payment/   # (3)!
-
-    chmod 750 /opt/payment/config/   # (4)!
-
-    chmod 755 /opt/payment/logs/   # (5)!
-
-    su - payment-svc   # (6)!
+    sudo useradd -r -s /usr/sbin/nologin -d /var/lib/orders-api -c "Orders API" orders-api   # (1)!
+    sudo install -d -o root -g root       -m 755 /opt/orders-api         # (2)!
+    sudo install -d -o root -g orders-api -m 750 /etc/orders-api         # (3)!
+    sudo install -d -o orders-api -g orders-api -m 750 /var/lib/orders-api   # (4)!
+    sudo su - orders-api                                                 # (5)!
     # This account is currently not available.
     ```
 
     1. Create the service account.
-    2. Create the required directories.
-    3. Set ownership.
-    4. Config directory: service can read, others nothing.
-    5. Logs directory: service can write.
-    6. Verify the service can't log in interactively.
+    2. Application code: owned by root, so the service can run it but not change it.
+    3. Configuration: owned by root, readable by the service's group, invisible to everyone else.
+    4. State: the one place the service can write.
+    5. Confirm nobody can log in as the account.
+
+    The service's logs go to the systemd journal, so it needs no log directory of its own. The [File Permissions](file_permissions.md#common-ownership-patterns) article explains why a service shouldn't own its own code.
 
 === "Auditing User Access"
 
-    Security audit or incident response: find out who has access to what.
+    For a security audit or an incident, find out who has access to what.
 
     ``` bash title="User Access Audit"
-    grep -v "nologin\|/bin/false" /etc/passwd | cut -d: -f1,3,7   # (1)!
+    awk -F: '$7 !~ /(nologin|false)$/ {print $1, $3, $7}' /etc/passwd   # (1)!
 
-    getent group sudo    # (2)!
-    getent group wheel
+    getent group wheel sudo                                            # (2)!
 
-    awk -F: '$3 == 0 {print $1}' /etc/passwd   # (3)!
+    awk -F: '$3 == 0 {print $1}' /etc/passwd                           # (3)!
 
-    last | head -20   # (4)!
+    sudo -l -U jsmith                                                  # (4)!
 
-    chage -l jsmith   # (5)!
+    sudo journalctl -u sshd --since "-7d" | grep Accepted             # (5)!
+
+    sudo chage -l jsmith                                               # (6)!
     ```
 
-    1. List all user accounts that can log in.
-    2. List members of the sudo/wheel group.
-    3. Find all accounts with UID 0 (root-equivalent).
-    4. List users who have logged in recently.
-    5. Check account aging information.
+    1. Accounts with a real login shell: name, UID and shell.
+    2. Members of the administrators group (`wheel` on the RHEL family, `sudo` on Debian and Ubuntu).
+    3. Every account with UID 0. Anything except `root` is root under another name, and a classic sign of compromise.
+    4. Everything `jsmith` may run through `sudo`, from groups and individual rules alike.
+    5. Successful SSH logins in the last week (the unit is `ssh` on Debian and Ubuntu).
+    6. Password and account aging, including the expiry date.
 
 ---
 
@@ -404,10 +418,11 @@ su - myapp                      # (6)!
 |---------|-------------|
 | `useradd -m -s /bin/bash username` | Create user with home dir and bash shell |
 | `useradd -r -s /usr/sbin/nologin svcname` | Create service account |
+| `sudo -u user -i` | Log in as another user through `sudo` |
 | `passwd username` | Set or change password |
 | `usermod -aG groupname username` | Add user to a group (don't forget -a!) |
-| `usermod -L username` | Lock account |
-| `usermod -U username` | Unlock account |
+| `usermod -L -e 1 username` | Lock the account, SSH keys included (`-L` alone locks only the password) |
+| `usermod -U -e "" username` | Unlock it |
 | `userdel -r username` | Delete user and home directory |
 | `chage -l username` | Show password aging info |
 | `id username` | Show UID, GID, and groups |
@@ -447,15 +462,15 @@ su - myapp                      # (6)!
 
     ??? tip "Solution"
         ``` bash title="Create Alice's Account"
-        groupadd developers 2>/dev/null || true             # (1)!
-        useradd -m -s /bin/bash -c "Alice Developer" alice   # (2)!
-        passwd alice                                        # (3)!
-        usermod -aG developers alice                        # (4)!
-        chage -d 0 alice                                    # (5)!
-        id alice                                            # (6)!
+        getent group developers || sudo groupadd developers       # (1)!
+        sudo useradd -m -s /bin/bash -c "Alice Developer" alice    # (2)!
+        sudo passwd alice                                          # (3)!
+        sudo usermod -aG developers alice                          # (4)!
+        sudo chage -d 0 alice                                      # (5)!
+        id alice                                                   # (6)!
         ```
 
-        1. Create the group if it doesn't already exist.
+        1. Create the group only if it doesn't exist yet. (`useradd -G developers` would also work in step 2, once the group exists.)
         2. Create Alice's account.
         3. Set a temporary password.
         4. Add to the developers group.
@@ -471,57 +486,58 @@ su - myapp                      # (6)!
 
     ??? tip "Solution"
         ``` bash title="Create webapp Service Account"
-        useradd -r -s /usr/sbin/nologin -d /opt/webapp -c "Web Application Service" webapp   # (1)!
-        mkdir -p /opt/webapp                  # (2)!
-        chown webapp:webapp /opt/webapp
-        su - webapp                           # (3)!
+        sudo useradd -r -s /usr/sbin/nologin -d /opt/webapp -c "Web Application Service" webapp   # (1)!
+        sudo install -d -o webapp -g webapp -m 750 /opt/webapp                                      # (2)!
+        sudo su - webapp                                                                            # (3)!
         # This account is currently not available.
-        grep webapp /etc/passwd               # (4)!
+        getent passwd webapp                                                                        # (4)!
         # webapp:x:985:985:Web Application Service:/opt/webapp:/usr/sbin/nologin
         ```
 
-        1. Create the system service account — no login shell, home at `/opt/webapp`.
-        2. Create the home directory — `useradd -r` doesn't create it by default.
+        1. Create the system account: no login shell, home recorded as `/opt/webapp`.
+        2. Create the home directory, which `useradd -r` doesn't do.
         3. Verify it can't log in.
         4. Check the entry in `/etc/passwd`.
 
 ??? question "Exercise 3: The usermod -aG Gotcha"
-    User `bob` is in these groups: `bob`, `developers`, `docker`.
+    User `bob` is in these groups: `bob`, `developers`, `auditors`.
 
-    Someone runs `usermod -G sudo bob`.
+    Someone runs `usermod -G wheel bob`.
 
     What groups is `bob` in now? What should they have run instead?
 
     ??? tip "Solution"
-        After `usermod -G sudo bob` (without `-a`):
+        After `usermod -G wheel bob` (without `-a`):
 
-        - **`bob` is now in:** `bob`, `sudo`
-        - **Removed from:** `developers`, `docker`
+        - **`bob` is now in:** `bob` (his primary group, untouched) and `wheel`
+        - **Removed from:** `developers`, `auditors`
 
-        The `-G` flag *replaces* all supplementary groups. Without `-a`, it's destructive.
+        `-G` *replaces* the whole list of secondary groups. Without `-a`, it's destructive.
 
         What they should have run:
-        ``` bash title="Correct: Add to sudo Without Removing Other Groups"
-        usermod -aG sudo bob
-        # Now bob is in: bob, developers, docker, sudo
+
+        ``` bash title="Correct: Add to wheel Without Removing Other Groups"
+        sudo usermod -aG wheel bob
+        # Now bob is in: bob, developers, auditors, wheel
         ```
+
+        Either way, `bob` sees the change only after logging in again.
 
 ---
 
 ## Quick Recap
 
-- **UIDs:** `0` = root, `1–999` = system accounts, `1000+` = regular users
+- **UIDs:** `0` = root, below 1000 = system accounts, `1000+` = regular users, `65534` = `nobody`
 - **`/etc/passwd`** — 7-field file defining every account; shell field determines login ability
 - **`useradd -m -s /bin/bash`** — create a regular user; `useradd -r -s /usr/sbin/nologin` for service accounts
-- **`usermod -aG group user`** — the `-a` is mandatory; without it you remove all other groups
-- **Service accounts** run applications in isolation — each service gets its own UID with minimum required permissions
-- **Locking vs deleting** — `usermod -L` disables login without deleting; use this first when offboarding, delete later after review
+- **`usermod -aG group user`** — the `-a` is mandatory; without it you remove all other groups; changes apply at next login
+- **Service accounts** run applications in isolation: each service gets its own UID, writes only its own state, and never owns its code
+- **Locking vs deleting** — `usermod -L -e 1` locks the password and expires the account, which also stops SSH keys; delete later, after review
+- **`docker` group** — root-equivalent; don't hand it out
 
 ## What's Next?
 
-You can manage who exists on the system and what groups they belong to. The next essential skill is connecting commands together — using pipes and redirection to build powerful one-liners that process data without writing a single script.
-
-Head to **[Pipes and Redirection](pipes_and_redirection.md)** to learn how to chain commands into data pipelines, redirect output to files, and combine these patterns into the kind of one-liners that every sysadmin uses daily.
+[Pipes and Redirection](pipes_and_redirection.md) is next: connecting commands into pipelines and sending their output, and their errors, where you want.
 
 ---
 
@@ -535,15 +551,16 @@ Head to **[Pipes and Redirection](pipes_and_redirection.md)** to learn how to ch
 - `man chage` — password aging configuration
 - `man su` — switching user context
 - `man getent` — query the system databases (passwd, group, etc.)
+- `man login.defs` — the UID ranges and account defaults
+- `man sudo` — `-i`, `-u`, and `-l -U` for checking another user's rights
 
 ### Deep Dives
 
-- [Red Hat: Managing Users and Groups](https://www.redhat.com/sysadmin/linux-user-account-management) — enterprise user management guide
-- [Linux Documentation Project: User Administration](https://tldp.org/LDP/lame/LAME/linux-admin-made-easy/users-and-groups.html) — classic Linux admin reference
-- [Arch Wiki: Users and Groups](https://wiki.archlinux.org/title/Users_and_groups) — comprehensive user management reference
+- [Red Hat: Linux user account management](https://www.redhat.com/en/blog/linux-user-account-management) — an overview of the account commands and files
+- [Arch Wiki: Users and Groups](https://wiki.archlinux.org/title/Users_and_groups) — a thorough reference; check paths and defaults against your distribution
+- [SSSD](https://sssd.io/) — the project that connects Linux to Active Directory and other directories
 
 ### Official Documentation
 
-- [Red Hat: Managing Users and Groups](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-users-and-groups_configuring-basic-system-settings) — RHEL administration guide
-- [Ubuntu: User Management](https://ubuntu.com/server/docs/security-users) — Ubuntu server user management
+- [Ubuntu: User management](https://ubuntu.com/server/docs/how-to/security/user-management/) — Ubuntu Server's guide, including account locking
 

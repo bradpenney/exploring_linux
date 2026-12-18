@@ -6,7 +6,7 @@ description: "Every command you run spawns a process. This section starts with p
 
 # System
 
-Every command you run, every service that starts, every script you execute — it all becomes a process. Understanding how Linux tracks and manages running programs is the entry point to everything in system administration.
+Every command you run, every service that starts and every script you execute becomes a process while it runs. How Linux tracks and controls those processes underlies most of the rest of system administration, from services to resource limits.
 
 <div class="grid cards" markdown>
 

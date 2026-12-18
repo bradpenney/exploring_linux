@@ -113,7 +113,7 @@ ps aux    # (1)!
 
 1. You'll see two processes: `bash` as **PID 1** and the `ps` command itself. The hundreds of processes running on the host are still there; this shell simply can't see them, because a PID namespace only shows processes created within it.
 
-That is the whole trick. Nothing was virtualised, nothing was copied. The kernel is scheduling the same processes on the same CPUs; it's just showing this shell a filtered process table. Exit the shell and the namespace is torn down, because the last process in it is gone.
+That is the whole trick: the kernel is scheduling the same processes on the same CPUs, and simply showing this shell a filtered process table. Exit the shell and the namespace is torn down, because the last process in it is gone.
 
 ### The user namespace earns a special mention
 
@@ -201,7 +201,7 @@ Seeing it this way retires a few persistent myths. A container is not a lightwei
     - **cgroup v1 and v2 are different worlds.** Older material describes v1's multiple separate hierarchies. Almost everything current is v2's single unified hierarchy. Check with `stat -fc %T /sys/fs/cgroup` — `cgroup2fs` means v2.
     - **Namespaces don't imply limits.** A process can be fully namespace-isolated and still consume the whole machine. Visibility and consumption are separate; you need cgroups for the second.
     - **Editing `/sys/fs/cgroup` by hand fights systemd.** systemd owns the hierarchy on modern systems. Use `systemctl set-property` or a drop-in unit so your changes survive and don't get reverted.
-    - **Stopping a container isn't removing it.** `docker stop` ends the process and tears down its namespaces (a namespace only exists while something references it), but the container's writable layer and metadata stay on disk — `docker start` resumes right where it left off. `docker rm` is the actual deletion: only then does the writable layer go away, unless a volume was backing it, which survives even that.
+    - **A stopped container still exists on disk.** `docker stop` ends the process and tears down its namespaces (a namespace only exists while something references it); the writable layer and metadata stick around, so `docker start` resumes right where it left off. `docker rm` is the actual deletion: only then does the writable layer go away, unless a volume was backing it, which survives even that.
 
 ---
 

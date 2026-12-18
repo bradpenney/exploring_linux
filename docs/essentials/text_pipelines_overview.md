@@ -14,13 +14,13 @@ Linux is a text-based system. Logs, configs, command output — it's all text. T
 
     ---
 
-    Connect commands into pipelines, route stdout and stderr to files, and understand the three streams that every process in Linux has open by default.
+    Connect commands into pipelines, send a command's output and its error messages to files, and understand the three streams (standard input, output and error) that every Linux process starts with.
 
 -   :material-magnify: **[grep](grep.md)**
 
     ---
 
-    Filter any stream to exactly the lines you need — by pattern, regex, context, or recursively across a directory. The workhorse of Linux investigation.
+    Filter any stream to exactly the lines you need: by fixed text, by regular expression, with surrounding context, or across a whole directory.
 
 </div>
 

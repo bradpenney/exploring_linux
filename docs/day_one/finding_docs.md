@@ -1,7 +1,7 @@
 ---
 date: "2025-11-21 16:34"
 title: Finding Documentation on a Linux Server
-description: Find documentation on an unfamiliar Linux server — man pages, README files, package docs, git history, and what the server itself tells you.
+description: "Find documentation on an unfamiliar Linux server: man pages, the login message, service unit files, READMEs, package docs, Git history and config files."
 ---
 
 # Finding Documentation
@@ -9,37 +9,40 @@ description: Find documentation on an unfamiliar Linux server — man pages, REA
 !!! tip "Part of Day One"
     This is the sixth article in the [Day One: Getting Started](overview.md) series. You should have already completed [Getting Access](getting_access.md), [Orientation](orientation.md), [Understanding Your Permissions](permissions.md), [Safe Exploration](safe_exploration.md), and [Reading Logs](reading_logs.md).
 
-Getting handed access to a server running an application nobody's seen before is a common first day. It's running — that much is visible. Config files sit in `/etc/`, something's deployed in `/opt/` — but what it does, how it's structured, or what the team intended is anyone's guess at first.
+Being handed access to a server running an application nobody has explained is a common first day. It's clearly running. Config files sit in `/etc/` and something is deployed in `/opt/`, but what it does, how it's put together, and what the team intended are not obvious at first.
 
-Before you ask anyone anything — the server itself will tell you most of what you need to know. Linux has extensive documentation built in, and application teams almost always leave breadcrumbs. You just need to know where to look.
+Before asking anyone, ask the server. Linux carries a manual for nearly every installed command and file format, systemd records exactly how each service is started, and application teams leave a trail in READMEs, deployment scripts, Git history and config comments. This article works outward through those sources, from the system's built-in manual to the application's own history.
 
 ---
 
 ## The Built-in Manual System
 
-This is the first thing most developers overlook — Linux ships with comprehensive documentation for every installed command. It's always available, works offline, and covers the exact version of the software installed on this server.
+The first source is the one most often skipped: Linux ships a manual for installed commands and file formats. It's always there, it works offline, and it describes the exact version installed on this server, which online documentation may not.
 
 ### man — The Manual
 
-``` bash title="Read the Manual" linenums="1"
-man nginx
+`man` followed by a command's name opens its manual page:
+
+``` bash title="✅ Safe: Read the Manual" linenums="1"
 man systemctl
 man find
+man sshd_config
 ```
 
-When you run `man nginx`, you'll see something like this:
+The page opens in a pager, the same kind of viewer as `less`. Every page follows the same layout, here for `systemctl`:
 
-```
-NGINX(8)                System Manager's Manual                NGINX(8)
+``` text title="The Top of a Man Page"
+SYSTEMCTL(1)                     systemctl                     SYSTEMCTL(1)
 
 NAME
-       nginx - HTTP and reverse proxy server
+       systemctl - Control the systemd system and service manager
 
 SYNOPSIS
-       nginx [-?hvVtTq] [-s signal] [-p prefix] [-e filename] [-c filename] [-g directives]
+       systemctl [OPTIONS...] COMMAND [UNIT...]
 
 DESCRIPTION
-       nginx (pronounced "engine x") is an HTTP and reverse proxy server...
+       systemctl may be used to introspect and control the state of the
+       "systemd" system and service manager...
 ```
 
 **Navigating man pages:**
@@ -53,67 +56,66 @@ DESCRIPTION
 | `N` | Previous match |
 | `q` | Quit |
 
-**Key insight:** Jump straight to the `OPTIONS` or `FILES` section by searching — press `/OPTIONS` then `n` to get there immediately instead of reading from the top.
+**Key insight:** jump straight to a section by searching for its heading. Type `/^OPTIONS` (the `^` means "at the start of a line") and press Enter, instead of reading from the top.
 
 ### Man Page Sections — The Hidden Power
 
-Man pages are organised into numbered sections. Most developers only ever use section 1 (commands), but section 5 is where the real value is on an unfamiliar server:
+Man pages are organized into numbered sections, and the number in a page's heading, like the `(1)` in `SYSTEMCTL(1)`, says which. Three matter most on a server:
 
 | Section | What It Contains |
 |---------|-----------------|
 | 1 | User commands (`man ls`, `man grep`) |
-| 5 | **Config file formats** — this is what you want |
-| 8 | System administration commands (`man nginx`) |
+| 5 | **Config file formats**: what every setting in a config file means |
+| 8 | System administration commands (`man sshd`) |
 
-Without specifying a section, `man` gives you section 1. If you want to understand a config file format, ask for section 5 explicitly:
+`man` searches the sections in order and opens the first page it finds, so `man sshd_config` works without a number. The number matters when one name exists in two sections. `crontab` is both a command and a file format, and `man crontab` opens the command; ask for section 5 to get the format:
 
-``` bash title="Read Config File Formats" linenums="1"
-man 5 sshd_config     # (1)!
-man 5 fstab           # (2)!
-man 5 crontab         # (3)!
+``` bash title="✅ Safe: Read Config File Formats" linenums="1"
+man 5 crontab         # (1)!
+man 5 sshd_config     # (2)!
+man 5 fstab           # (3)!
 man 5 sudoers         # (4)!
-man 5 nginx           # (5)!
 ```
 
-1. The `5` is the manual section number — section 5 covers **file formats and conventions**. Without specifying it, `man sshd_config` may not find the page at all, since section 1 (commands) is the default.
-2. Filesystem table format.
-3. Cron job format.
-4. sudo config format.
-5. nginx config directives (if installed).
+1. The cron schedule file format. `man crontab` alone gives `crontab(1)`, the command that edits it.
+2. Every setting in the SSH server's config file, `/etc/ssh/sshd_config`.
+3. The filesystem table, `/etc/fstab`: which disks are mounted where at boot.
+4. The `sudo` rules file covered in [Understanding Your Permissions](permissions.md).
 
-**Key insight:** When you find a config file you don't understand, `man 5 configfilename` is usually the fastest path to understanding every option in it.
+**Key insight:** when you meet a config file you don't understand, try `man 5` followed by the file's name. When it exists, it explains every option the file can contain.
 
-??? tip "What if man 5 returns nothing?"
-    Some packages don't install man pages (minimal installs, containers). If `man 5 nginx` returns "No manual entry," try:
+??? tip "What if there's no man page?"
+    Some software doesn't ship a section-5 page, and minimal installs and containers often leave man pages out entirely. nginx, for example, has only `nginx(8)`, for the command; its configuration is documented online. When `man` prints "No manual entry", try:
 
-    ``` bash title="Fallback When Man Page Isn't There"
+    ``` bash title="✅ Safe: Fallback When the Man Page Isn't There" linenums="1"
     less /etc/nginx/nginx.conf   # (1)!
 
-    find /usr/share/doc -name "*nginx*" -type d   # (2)!
+    find /usr/share/doc -maxdepth 1 -name "*nginx*"   # (2)!
 
-    # Or look online — the app's own docs are usually more complete:
+    # Or the project's own documentation, usually the most complete:
     # nginx: https://nginx.org/en/docs/
     ```
 
-    1. Read the config file itself — it's often heavily commented.
-    2. Check for docs bundled with the package.
+    1. The config file itself, which is often heavily commented.
+    2. Any documentation the package installed.
 
-    For production services, the vendor's official documentation is often better than the man page regardless.
+    For production services, the project's official documentation is often more complete than the man page anyway. Check that it matches the installed version (`nginx -v`).
 
 ### --help — Quick Reference
 
-For a fast summary without opening a pager:
+For a fast summary without opening a pager, most commands accept `--help` (some, like nginx, use `-h`):
 
-``` bash title="Quick Help" linenums="1"
-nginx --help
+``` bash title="✅ Safe: Quick Help" linenums="1"
+nginx -h
 systemctl --help
 find --help
 ```
 
-The output is compact — flags, a brief description, done. Good when you remember that a flag exists but not exactly how it works:
+The output is compact: the flags, a one-line description of each, and nothing more. It's the right tool when you remember a flag exists but not exactly how it's spelled:
 
-```
-Usage: nginx [-?hvVtTq] [-s signal] [-c filename] [-g directives]
+``` text title="nginx -h Output"
+Usage: nginx [-?hvVtTq] [-s signal] [-p prefix]
+             [-e filename] [-c filename] [-g directives]
 
 Options:
   -?,-h         : this help
@@ -124,93 +126,96 @@ Options:
   -s signal     : send signal to a master process: stop, quit, reopen, reload
 ```
 
-**Key insight:** `--help` is faster than `man` for quick flag lookups. Use `man` when you need to understand *why* something works the way it does.
+**Key insight:** `--help` is faster than `man` for looking up a flag. Use `man` when you need to understand *how* an option behaves.
 
 ### info — Extended Documentation
 
-Some GNU tools have more detailed documentation in `info` than in their man pages — particularly `bash`, `coreutils`, and `find`:
+GNU tools, including `bash`, the core file commands (`coreutils`) and `find`, keep their fullest documentation in `info` rather than in their man pages:
 
-``` bash title="Extended Documentation" linenums="1"
+``` bash title="✅ Safe: Extended Documentation" linenums="1"
 info bash
 info coreutils
 info find
 ```
 
-Press `q` to quit. If the man page for a tool feels thin, try `info` — the GNU project often puts the full reference there.
+Press `q` to quit. If a GNU tool's man page feels thin, `info` usually has the complete reference.
 
 ---
 
 ## What the Server Tells You About Itself
 
-Before looking at any application-specific documentation, let the server tell you what it is.
+Before any application's documentation, let the server say what it is: what its administrators wanted you to know, which services it runs, and how each one starts.
 
 ### The Login Message
 
-The MOTD (Message of the Day) is configured by whoever manages the server. On a well-maintained system it tells new users exactly what they need to know:
+The message of the day (MOTD) is the text shown at login, written by whoever manages the server. On a well-run system it tells new users exactly what they need to know:
 
-``` bash title="Read the Login Message" linenums="1"
+``` bash title="✅ Safe: Read the Login Message" linenums="1"
 cat /etc/motd
 ```
 
 A useful MOTD might look like:
 
-```
+``` text title="A Useful MOTD"
 =========================================
-  prod-web-01 — API Server (Production)
-  Application: payments-api v2.4
-  Owner: payments-team@company.com
-  Runbook: https://wiki.internal/payments-api
+  prod-web-01 - API Server (Production)
+  Application: orders-api v2.4
+  Owner: orders-team@example.com
+  Runbook: https://wiki.example.com/orders-api
   DO NOT restart services without a change ticket
 =========================================
 ```
 
-If it's empty or generic, that's information too — this server may be newer, or the team may not have set one up.
+Some systems assemble the message from several files (`/etc/motd.d/` on the RHEL family, `/run/motd.dynamic` on Ubuntu), so if `/etc/motd` is empty, scroll back to what you saw when you logged in. An empty or generic message is information too: the server may be new, or nobody has set one up.
 
 ### What's Running Here
 
-``` bash title="List Running Services" linenums="1"
+`systemctl` lists every service systemd is running, which says what the server is for:
+
+``` bash title="✅ Safe: List Running Services" linenums="1"
 systemctl list-units --type=service --state=running
 ```
 
-The output tells you the server's purpose without reading a single document:
+The output describes the server's purpose without a single document:
 
-```
+``` text title="Running Services"
 UNIT                     LOAD   ACTIVE SUB     DESCRIPTION
-nginx.service            loaded active running A high performance web server
-postgresql.service       loaded active running PostgreSQL Database Server
-redis.service            loaded active running Advanced key-value store
-payments-api.service     loaded active running Payments API Application
+chronyd.service          loaded active running NTP client/server
+nginx.service            loaded active running The nginx HTTP and reverse proxy server
+node_exporter.service    loaded active running Prometheus Node Exporter
+orders-api.service       loaded active running Orders API Application
+sshd.service             loaded active running OpenSSH server daemon
 
 LOAD   = Reflects whether the unit definition was properly loaded.
 ACTIVE = The high-level unit activation state.
 ```
 
-This tells you: web server, database, cache, and a custom application. You now know roughly what this server does before reading a single config file.
+Read it from the bottom of the stack up: `chronyd` keeps the clock right and `sshd` lets you in (both standard on any server), `node_exporter` reports metrics to a monitoring system, `nginx` receives web traffic, and `orders-api` is the custom application it serves. That's this server's job, before reading a single config file. (On Debian and Ubuntu, the clock and SSH services are named `chrony` and `ssh`.)
 
 ### Read the Service File
 
-Once you know a service name, `systemctl cat` shows you its full unit file — how it starts, what user it runs as, what environment it needs, and what it depends on:
+Once you know a service's name, `systemctl cat` shows its full unit file: how it starts, which user it runs as, what environment it needs, and what it depends on:
 
-``` bash title="Read a Service Unit File" linenums="1"
+``` bash title="✅ Safe: Read a Service Unit File" linenums="1"
 systemctl cat nginx
-systemctl cat payments-api
+systemctl cat orders-api
 ```
 
-A service file reveals a lot:
+A unit file says a great deal in a few lines:
 
-```
-# /etc/systemd/system/payments-api.service
+``` ini title="A Service Unit File"
+# /etc/systemd/system/orders-api.service
 [Unit]
-Description=Payments API Application
-After=network.target postgresql.service
-Requires=postgresql.service
+Description=Orders API Application
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=simple
-User=payments
-WorkingDirectory=/opt/payments-api
-ExecStart=/opt/payments-api/bin/payments-api --config /etc/payments-api/config.yml
-EnvironmentFile=/etc/payments-api/environment
+User=orders
+WorkingDirectory=/opt/orders-api
+ExecStart=/opt/orders-api/bin/orders-api --config /etc/orders-api/config.yml
+EnvironmentFile=/etc/orders-api/environment
 Restart=always
 RestartSec=5
 
@@ -218,177 +223,216 @@ RestartSec=5
 WantedBy=multi-user.target
 ```
 
-From this one file you've learned: the application binary is at `/opt/payments-api/bin/payments-api`, its config is at `/etc/payments-api/config.yml`, it runs as the `payments` user, it depends on PostgreSQL, and it will restart automatically if it crashes.
+From this one file you know the application's binary is `/opt/orders-api/bin/orders-api`, its config is `/etc/orders-api/config.yml`, it runs as the `orders` user, it waits for the network before starting, and systemd restarts it five seconds after any crash.
 
-**Key insight:** `systemctl cat` is often the best single command for understanding how an application is actually deployed on a specific server, regardless of what the generic documentation says.
+!!! warning "Environment files often hold secrets"
+    `EnvironmentFile=` names a file of settings passed to the application at startup, and it's a common place for passwords and API keys. `systemctl cat` shows only its path, which is safe. If you can read the file itself, don't copy its contents into a chat, a ticket or a terminal recording.
+
+**Key insight:** `systemctl cat` is often the best single command for learning how an application is actually deployed on *this* server, whatever its generic documentation says.
 
 ---
 
 ## Application Documentation
 
+The server's own records say how the application runs; the application's files say what it is and how it's meant to be operated. Three kinds are worth finding.
+
 ### README Files
 
-Developers almost always include a README. These are the first place to look for application-level context — what it does, how to configure it, what it needs to run:
+Developers almost always include a README. It's the first place to look for application-level context: what it does, how it's configured, and what it needs to run:
 
-``` bash title="Find README Files" linenums="1"
+``` bash title="✅ Safe: Find README Files" linenums="1"
 find /var/www /opt /home -name "README*" 2>/dev/null  # (1)!
-find /var/www /opt /home -name "*.md" -maxdepth 4 2>/dev/null | head -20
+find /var/www /opt /home -maxdepth 4 -name "*.md" 2>/dev/null | head -20  # (2)!
 ```
 
-1. `2>/dev/null` discards error messages from directories you can't read. Without it, `find` prints a "Permission denied" line for every restricted directory — cluttering the output with noise before you see any results.
+1. `2>/dev/null` discards error messages from directories you can't read. Without it, `find` prints a "Permission denied" line for every restricted directory, burying the results.
+2. `-maxdepth 4` stops `find` four levels down, which keeps the search quick. It goes before tests like `-name` because it applies to the whole search.
 
 You might find:
 
-```
-/opt/payments-api/README.md
-/opt/payments-api/docs/DEPLOYMENT.md
-/opt/payments-api/docs/CONFIGURATION.md
+``` text title="README Files Found"
+/opt/orders-api/README.md
+/opt/orders-api/docs/DEPLOYMENT.md
+/opt/orders-api/docs/CONFIGURATION.md
 /var/www/frontend/README.md
 ```
 
-Read them with `less` so you can navigate and search:
+Read them with `less` so you can scroll and search:
 
-``` bash title="Read a README" linenums="1"
-less /opt/payments-api/README.md
+``` bash title="✅ Safe: Read a README" linenums="1"
+less /opt/orders-api/README.md
 ```
 
 ### Deployment Scripts
 
-Deployment scripts are documentation in executable form. They describe exactly how the application is built, configured, tested, and deployed — often in more practical detail than any prose document:
+Deployment scripts are documentation in executable form. They record how the application is built, configured, tested and deployed, often in more practical detail than any prose document:
 
-``` bash title="Find Deployment Scripts" linenums="1"
+``` bash title="✅ Safe: Find Deployment Scripts" linenums="1"
 find /var /opt /home /usr/local -name "deploy*" -type f 2>/dev/null | head -20
 find /var /opt /home /usr/local -name "*.sh" -path "*/scripts/*" 2>/dev/null | head -20
 find /opt -name "Makefile" 2>/dev/null
 ```
 
-Read them — don't run them:
+Read them; don't run them:
 
-``` bash title="Read Deployment Scripts" linenums="1"
-cat /opt/payments-api/scripts/deploy.sh
-less /opt/payments-api/Makefile
+``` bash title="✅ Safe: Read Deployment Scripts" linenums="1"
+less /opt/orders-api/scripts/deploy.sh
+less /opt/orders-api/Makefile
 ```
 
-A deploy script will tell you: what commands start the application, what environment variables it requires, how to run database migrations, and what the rollback procedure is. This is the kind of tribal knowledge that's often nowhere else.
+A deploy script shows which commands start the application, which environment variables it needs, and what the rollback procedure is. That kind of knowledge often lives nowhere else.
 
 !!! warning "Scope Your Searches"
-    Searching from `/` can take minutes on a busy server. Always scope searches to specific directories — `/var`, `/opt`, `/home`, `/usr/local`. Use `2>/dev/null` to suppress permission errors on directories you can't read.
+    Searching from `/` can take minutes on a busy server, and it reads through every mounted filesystem, network shares included. Always scope searches to specific directories such as `/var`, `/opt`, `/home` and `/usr/local`, and use `2>/dev/null` to hide errors from directories you can't read.
 
 ---
 
 ## Package Documentation
 
-Every package installed via the system package manager (`apt`, `dnf`, `yum`) ships with documentation installed alongside the software:
+Software installed through the system's package manager usually brings documentation with it, in `/usr/share/doc/`. (Minimal installs and container images often leave it out to save space.) The most useful part is often the package's changelog, which records what the distribution changed in the upstream software, including security fixes backported to an older version:
 
-``` bash title="Explore Package Documentation" linenums="1"
-ls /usr/share/doc/
-ls /usr/share/doc/nginx/
-cat /usr/share/doc/nginx/README
-```
+=== "RHEL / Fedora"
 
-A package documentation directory typically contains:
+    ``` bash title="✅ Safe: Explore Package Documentation" linenums="1"
+    rpm -qd nginx                       # (1)!
+    rpm -q --changelog nginx | head -20 # (2)!
+    ```
 
-```
-/usr/share/doc/nginx/
-├── README
-├── README.Debian       ← Distribution-specific notes (important!)
-├── changelog.gz
-└── copyright
-```
+    1. Lists every documentation file the `nginx` package installed.
+    2. The distribution's changelog for the package, newest entry first: version updates, patches, and the CVE (Common Vulnerabilities and Exposures) numbers of security fixes.
 
-**Key insight:** The `README.Debian` (or `README.RHEL`, etc.) files are especially valuable — they document changes the distribution maintainers made to the upstream software, which explains why the server's behaviour might differ from the official documentation. If a config option isn't working as expected, this is often where you find out why.
+=== "Debian / Ubuntu"
+
+    ``` bash title="✅ Safe: Explore Package Documentation" linenums="1"
+    ls /usr/share/doc/nginx/                           # (1)!
+    zless /usr/share/doc/nginx/changelog.Debian.gz     # (2)!
+    ```
+
+    1. The package's documentation directory. A `README.Debian` file here, when there is one, explains how Debian's packaging differs from the upstream software.
+    2. The distribution's changelog for the package. `zless` reads compressed files directly.
+
+**Key insight:** distribution packages don't always behave like the upstream project's documentation describes. Distributions change default paths, split configuration into extra files, and backport security fixes without changing the version number, so a server running "nginx 1.20" may well have fixes from much later. The package's own documentation and changelog explain the differences.
 
 ---
 
 ## Git History on the Server
 
-If application code is deployed as a git repository, the git history is a rich source of documentation. Every decision the team made, every bug they fixed, every configuration they changed — all recorded with context:
+When application code is deployed as a Git repository, its history is a record of what the team changed and why. Find the repositories first:
 
-``` bash title="Find Git Repos on the Server" linenums="1"
+``` bash title="✅ Safe: Find Git Repos on the Server" linenums="1"
 find /var /opt /home -name ".git" -type d 2>/dev/null | head -10
 ```
 
-Once you find a repository:
+Once you've found one, read its recent history:
 
-``` bash title="Understand Recent Changes" linenums="1"
-cd /opt/payments-api
-git log --oneline -20
+``` bash title="✅ Safe: Understand Recent Changes" linenums="1"
+git -C /opt/orders-api log --oneline -20  # (1)!
 ```
 
-```
+1. `-C /opt/orders-api` runs `git` as if you had `cd`'d into that directory first. `--oneline` condenses each commit to one line: its short ID and summary.
+
+``` text title="Recent Commits"
 a3f2c19 Fix connection pool exhaustion under load
-b891de4 Increase PostgreSQL connection timeout to 30s
+b891de4 Increase payment provider timeout to 30s
 c7d4a11 Add retry logic for failed payment webhooks
 d523ef2 Update config for new payment provider API endpoint
 e094bc3 Emergency fix: revert webhook rate limiting (causing timeouts)
 ```
 
-Five commits and you know this application has had connection pool issues, timeout problems, and an emergency rollback in its recent history. That's context you'd never get from a README.
+Five commits, and you know this application has had connection pool problems, timeout trouble with an external provider, and an emergency rollback recently. A README won't tell you that.
 
-``` bash title="Understand a Specific File" linenums="1"
-git log --oneline -- config/database.yml    # (1)!
-git blame config/database.yml | head -20   # (2)!
+!!! tip "Detected dubious ownership"
+    If `git` refuses with `fatal: detected dubious ownership in repository`, the repository belongs to another user, typically the account that deploys the application. Since Git 2.35.2, `git` refuses to work in other people's repositories by default, because a repository's own settings can make `git` run commands. To read the history of one repository you trust, allow it for that single command:
+
+    ``` bash title="✅ Safe: Read a Repository Owned by Another User" linenums="1"
+    git -c safe.directory=/opt/orders-api -C /opt/orders-api log --oneline -20
+    ```
+
+    `-c` sets the option for this one command only, and changes no configuration.
+
+To see the history of a single file, and who last changed each of its lines:
+
+``` bash title="✅ Safe: Understand a Specific File" linenums="1"
+git -C /opt/orders-api log --oneline -- config/app.yml    # (1)!
+git -C /opt/orders-api blame config/app.yml | head -20     # (2)!
 ```
 
-1. `--` explicitly separates git options from the file path. Without it, git may misinterpret the path as a branch name. `--oneline` condenses each commit to a single line: hash + subject.
-2. Who last changed each line.
+1. `--` separates `git`'s options from the file path, so a path that happens to match a branch name isn't mistaken for one.
+2. `blame` shows who last changed each line of the file, and in which commit.
 
-`git blame` output shows you the commit hash, author, date, and content of each line:
+`git blame` shows each line's commit ID, author, date and content:
 
-```
+``` text title="git blame Output"
 a3f2c19 (Jane Smith    2024-01-10 14:23:11) pool_size: 20
-b891de4 (Bob Johnson   2024-01-08 09:15:44) connect_timeout: 30
-d523ef2 (Jane Smith    2024-01-05 16:30:02) host: db-primary.internal
+b891de4 (Bob Johnson   2024-01-08 09:15:44) provider_timeout: 30
+d523ef2 (Jane Smith    2024-01-05 16:30:02) provider_url: https://api.provider.example
 ```
 
-**Key insight:** The commit authors are the people who know this code. Their names tell you who to ask; the commit messages tell you what questions are worth asking.
+**Key insight:** the authors in the history are the people who know this code. Their names tell you who to ask; the commit messages tell you which questions are worth asking.
 
 ---
 
 ## Config Files as Documentation
 
-Config files are the ground truth of how a service is actually running. Documentation describes defaults and options; the config file shows you what was actually chosen and why — especially when accompanied by comments:
+Config files are the ground truth of how a service is actually running. Documentation describes the defaults and the options; the config file shows what was chosen, and, when it's commented, why. nginx keeps its configuration in a slightly different layout on each family:
 
-``` bash title="Find Config Files" linenums="1"
-ls /etc/nginx/
-ls /etc/nginx/sites-enabled/
-find /etc -name "*.conf" -maxdepth 2 2>/dev/null
+=== "RHEL / Fedora"
+
+    ``` bash title="✅ Safe: Find Config Files" linenums="1"
+    ls /etc/nginx/
+    ls /etc/nginx/conf.d/          # (1)!
+    find /etc -maxdepth 2 -name "*.conf" 2>/dev/null
+    ```
+
+    1. Each site's configuration is a `.conf` file here, loaded by the main `nginx.conf`.
+
+=== "Debian / Ubuntu"
+
+    ``` bash title="✅ Safe: Find Config Files" linenums="1"
+    ls /etc/nginx/
+    ls /etc/nginx/sites-enabled/   # (1)!
+    find /etc -maxdepth 2 -name "*.conf" 2>/dev/null
+    ```
+
+    1. The sites nginx actually serves. Each entry is usually a link to a file in `sites-available/`, so a site can be switched off by removing the link without deleting its configuration.
+
+Read the main configuration with `less`:
+
+``` bash title="✅ Safe: Read Active Configuration" linenums="1"
+less /etc/nginx/nginx.conf
 ```
 
-Read the active configuration:
+Well-maintained config files carry comments explaining the decisions that weren't obvious:
 
-``` bash title="Read Active Configuration" linenums="1"
-cat /etc/nginx/nginx.conf
-less /etc/nginx/sites-enabled/default
-```
-
-Well-maintained config files often have comments explaining decisions that weren't obvious:
-
-```nginx
-# Increased from default 65 to handle payment webhook burst traffic
-# See: https://jira.company.com/PAYMENTS-1234
+``` nginx title="A Well-Commented Config"
+# Raised from the default 512 to handle payment webhook bursts
+# See: https://jira.example.com/ORDERS-1234
 worker_connections 1024;
 
-# Upstream timeout set conservatively — payment provider SLA is 10s
+# Upstream timeout set above the payment provider's 10s response target
 proxy_read_timeout 15s;
 ```
 
-When config files aren't commented, search for the interesting parts:
+When config files aren't commented, search them for the settings that matter:
 
-``` bash title="Search Config Files" linenums="1"
-grep -r "listen\|server_name\|root" /etc/nginx/sites-enabled/
-grep -r "timeout\|pool" /etc/payments-api/
+``` bash title="✅ Safe: Search Config Files" linenums="1"
+grep -rE "listen|server_name|root" /etc/nginx/   # (1)!
+grep -rE "timeout|pool" /etc/orders-api/
 ```
+
+1. `-r` searches every file under the directory; `-E` lets `|` mean "or", so one search finds all three settings.
 
 ---
 
 ## Quick Reference
 
-``` bash title="Documentation Hunt" linenums="1"
+Every command from this article, grouped by source:
+
+``` bash title="✅ Safe: Documentation Hunt" linenums="1"
 # Built-in command help
-man nginx
+man systemctl
 man 5 sshd_config          # (1)!
-nginx --help
+systemctl --help
 
 # System state
 cat /etc/motd
@@ -400,75 +444,73 @@ find /var/www /opt /home -name "README*" 2>/dev/null
 find /var /opt /home /usr/local -name "deploy*" -type f 2>/dev/null | head -20
 
 # Package docs
-ls /usr/share/doc/packagename/
+rpm -qd packagename                 # RHEL family
+ls /usr/share/doc/packagename/      # Debian / Ubuntu
 
 # Git history
 find /var /opt /home -name ".git" -type d 2>/dev/null | head -10
-git log --oneline -20
-git log --oneline -- path/to/file
-git blame filename | head -30
+git -C /path/to/repo log --oneline -20
+git -C /path/to/repo log --oneline -- path/to/file
+git -C /path/to/repo blame path/to/file | head -30
 
 # Config files
 ls /etc/servicename/
 grep -r "keyword" /etc/servicename/
 ```
 
-1. Config file format (section 5).
+1. A config file format (section 5).
 
 ---
 
 ## Practice Problems
 
+Both problems are read-only: you investigate without running the application, its scripts, or anything that changes the server.
+
 ??? question "Problem 1: Understand an Installed Service"
-    You find nginx is running on an unfamiliar server. Using only what's available on the server, find out: what version is it, where is its config, how is it configured to start, and what does the server's package README say?
+    You find nginx running on an unfamiliar server. Using only what's on the server, find out which version it is, where its config is, how it's started, and what the distribution changed in its package.
 
     ??? tip "Answer"
-        ``` bash title="Investigate nginx" linenums="1"
+        ``` bash title="✅ Safe: Investigate nginx" linenums="1"
         nginx -v                       # (1)!
-        nginx --help                   # (2)!
-        man nginx                      # (3)!
-        man 5 nginx                    # (4)!
-        systemctl cat nginx            # (5)!
-        ls /etc/nginx/                 # (6)!
-        cat /etc/nginx/nginx.conf      # (7)!
-        ls /usr/share/doc/nginx/       # (8)!
-        cat /usr/share/doc/nginx/README.Debian 2>/dev/null || cat /usr/share/doc/nginx/README
+        man nginx                      # (2)!
+        systemctl cat nginx            # (3)!
+        ls /etc/nginx/                 # (4)!
+        less /etc/nginx/nginx.conf     # (5)!
+        rpm -q --changelog nginx | head -20   # (6)!
         ```
 
-        1. Version.
-        2. Available flags.
-        3. Full manual.
-        4. Config format (if available).
-        5. Service unit file — how it's configured to run.
-        6. Config structure.
-        7. Active config.
-        8. Package docs directory.
+        1. The version.
+        2. The command's manual.
+        3. The service unit file: how it's started, and the config file it's given.
+        4. The config directory's layout.
+        5. The main config.
+        6. The distribution's changelog. On Debian and Ubuntu: `zless /usr/share/doc/nginx/changelog.Debian.gz`.
 
-        Start with `systemctl cat nginx` — it tells you the binary path, the user it runs as, and where its config lives. From there you can find everything else. The package README tells you about distribution-specific changes that may explain why this installation behaves differently from the official documentation.
+        Start with `systemctl cat nginx`: it gives the binary's path, the user it runs as, and where its config lives, and everything else follows from there. The changelog explains why this installation may behave differently from the project's own documentation.
 
 ??? question "Problem 2: Understand a Deployed Application"
-    You find a directory at `/opt/webapp`. Piece together what it is, what it does, and what the team has been working on recently — without running anything or asking anyone.
+    You find a directory at `/opt/webapp`. Piece together what it is, what it does, and what the team has been working on recently, without running anything or asking anyone.
 
     ??? tip "Answer"
-        ``` bash title="Understand a Deployed Application" linenums="1"
+        ``` bash title="✅ Safe: Understand a Deployed Application" linenums="1"
         ls -la /opt/webapp/                                         # (1)!
-        cat /opt/webapp/README.md 2>/dev/null                       # (2)!
+        less /opt/webapp/README.md                                  # (2)!
         find /opt/webapp -type d -name "docs" 2>/dev/null           # (3)!
         find /opt/webapp -name "deploy*" -o -name "Makefile" 2>/dev/null  # (4)!
         systemctl list-units --type=service | grep webapp           # (5)!
-        systemctl cat webapp 2>/dev/null                            # (6)!
-        cd /opt/webapp && git log --oneline -15 2>/dev/null         # (7)!
+        systemctl cat webapp                                        # (6)!
+        git -C /opt/webapp log --oneline -15                        # (7)!
         ```
 
         1. What's here.
-        2. Intent and overview.
-        3. Docs directory.
-        4. Deploy scripts.
+        2. What it's for.
+        3. Any docs directory.
+        4. Deploy scripts and build files.
         5. Is it a service?
-        6. How does it run?
-        7. Recent changes.
+        6. How it runs.
+        7. Recent changes. If `git` reports dubious ownership, add `-c safe.directory=/opt/webapp`.
 
-        The README tells you intent. The deploy scripts tell you the operational reality. `git log` tells you what the team has been changing recently — which often surfaces active problems or in-progress work. Between these three sources you can build a solid picture of any application without talking to anyone.
+        The README gives the intent, the deploy scripts the operational reality, and `git log` what the team has changed recently, which often points at active problems or work in progress. Between them you can build a solid picture of an application without talking to anyone.
 
 ---
 
@@ -481,13 +523,13 @@ grep -r "keyword" /etc/servicename/
 | Login message | `cat /etc/motd` | What the team wants you to know |
 | README files | `find ... -name "README*"` | Application purpose and setup |
 | Deploy scripts | `find ... -name "deploy*"` | How it's actually built and deployed |
-| Package docs | `ls /usr/share/doc/packagename/` | Distribution-specific behaviour |
+| Package docs | `rpm -qd pkg`, `/usr/share/doc/pkg/` | What the distribution changed |
 | Git history | `git log`, `git blame` | What changed, when, and who decided it |
 | Config files | `ls /etc/svc/`, `grep -r "key" /etc/svc/` | How the service is actually configured |
 
 ## What's Next?
 
-You know how to understand an unfamiliar server without leaving the terminal. Before you start making changes, read [The "Don't Do This" Guide](safety_guide.md) — the production safety rules that will keep you out of trouble.
+Before making any change, read [The "Don't Do This" Guide](safety_guide.md): the commands and habits behind most avoidable production incidents.
 
 ---
 
@@ -495,19 +537,20 @@ You know how to understand an unfamiliar server without leaving the terminal. Be
 
 ### Command References
 
-- `man man` — Covers sections, searching, and finding the right page when a command has multiple manual entries
-- `man find` — Full `find` options; `-maxdepth` limits scope, `-type f` restricts to files
-- `man git-log` — History options including `--since`, `--author`, `--follow`, and format strings
-- `man git-blame` — Track down who last modified specific lines; `-L` limits to a line range
+- `man man` — sections, searching, and choosing between pages that share a name
+- `man find` — every `find` option; `-maxdepth` limits the depth, `-type f` restricts it to files
+- `man systemd.unit` and `man systemd.service` — every setting a unit file can contain
+- `man git-log` — history options including `--since`, `--author`, `--follow`, and output formats
+- `man git-blame` — who last changed each line; `-L` limits it to a range of lines
 
 ### Official Documentation
 
-- [The Linux Documentation Project](https://tldp.org/) — Guides, HOWTOs, and FAQs for Linux
-- [GNU Coreutils Manual](https://www.gnu.org/software/coreutils/manual/) — The standard Linux command set, with more depth than the man pages
-- [systemd Documentation](https://systemd.io/) — Unit file format, directives, and systemctl reference
+- [The Linux Documentation Project](https://tldp.org/) — long-standing guides and HOWTOs; check the date on any page before relying on it
+- [GNU Coreutils Manual](https://www.gnu.org/software/coreutils/manual/) — the core file and text commands, in more depth than their man pages
+- [systemd Documentation](https://systemd.io/) — the systemd project's own documentation
+- [nginx documentation](https://nginx.org/en/docs/) — every directive, for the configuration examples above
 
 ### Related Articles
 
-- [Orientation](orientation.md) — Identifying what's running and what resources the server has
-- [Reading Logs](reading_logs.md) — Once you understand what's running, logs tell you how it's behaving
-
+- [Orientation](orientation.md) — identifying what's running and what resources the server has
+- [Reading Logs](reading_logs.md) — once you understand what's running, logs tell you how it's behaving

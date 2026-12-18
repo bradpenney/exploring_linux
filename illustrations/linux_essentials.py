@@ -111,10 +111,10 @@ def permissions_tools():
                (("the rwx bits", "chmod", "change the file mode bits", BLUE),
                 ("the owner or group", "chown / chgrp", "change ownership", PURPLE),
                 ("defaults for new files", "umask", "the default permission mask", TEAL),
-                ("special behaviour", "chmod u+s, g+s, +t", "SUID, SGID, sticky bit", RED)),
+                ("special behavior", "chmod u+s, g+s, +t", "SUID, SGID, sticky bit", RED)),
                "A decision fan for wrong access to a file: what needs to change? The rwx bits: chmod, which changes "
                "the file mode bits. The owner or group: chown or chgrp. The defaults for new files: umask, the default "
-               "permission mask. Special behaviour: chmod with the SUID, SGID or sticky bit.")
+               "permission mask. Special behavior: chmod with the SUID, SGID or sticky bit.")
 
 
 def finding_tool():
@@ -153,11 +153,11 @@ def loop_choice():
 
 def script_home():
     return fan("Where a script lives decides who can run it", "Who needs\nto run it?",
-               (("just you", "~/bin/", "add it to your own PATH", GREEN),
+               (("just you", "~/.local/bin/", "already on PATH on most distros", GREEN),
                 ("every user on this box", "/usr/local/bin/", "survives package updates", BLUE),
                 ("your whole team", "/opt/company/bin/", "on PATH via /etc/profile.d/", PURPLE)),
-               "A decision for where to store a finished script, by who needs to run it. Just you: ~/bin/, added to "
-               "your own PATH. Every user on this box: /usr/local/bin/, which survives package updates. Your whole "
+               "A decision for where to store a finished script, by who needs to run it. Just you: ~/.local/bin/, "
+               "already on PATH on most distributions. Every user on this box: /usr/local/bin/, which survives package updates. Your whole "
                "team: /opt/company/bin/, added to PATH via /etc/profile.d/.", h=330)
 
 
@@ -293,10 +293,11 @@ def fhs_map():
 def grep_pipeline():
     w, h = 900, 380
     parts = frame(w, h, "grep in a pipeline: each stage hands a smaller, sharper stream to the next")
-    stages = (("cat access.log", "every line", ('10.0.0.5 GET /  200', '10.0.0.9 GET /api 500', '10.0.0.5 GET /a 200',
-                                                 '10.0.0.7 POST /api 500'), BLUE),
-              ("grep '500'", "only server errors", ('10.0.0.9 GET /api 500', '10.0.0.7 POST /api 500',
-                                                    '10.0.0.9 GET /x 500'), YELLOW),
+    stages = (("access.log", "the file: every line", ('10.0.0.5 GET / 200 612', '10.0.0.9 GET /api 500 89',
+                                                       '10.0.0.5 GET /a 200 1043', '10.0.0.7 POST /api 500 89',
+                                                       '10.0.0.9 GET /x 500 89'), BLUE),
+              ("grep ' 500 '", "only server errors", ('10.0.0.9 GET /api 500 89', '10.0.0.7 POST /api 500 89',
+                                                      '10.0.0.9 GET /x 500 89'), YELLOW),
               ("awk '{print $1}'", "just the client IP", ("10.0.0.9", "10.0.0.7", "10.0.0.9"), TEAL),
               ("sort | uniq -c", "count per IP", ("2 10.0.0.9", "1 10.0.0.7"), GREEN))
     for i, (cmd, what, lines, col) in enumerate(stages):
@@ -312,12 +313,12 @@ def grep_pipeline():
             parts.append(code(x + 16, 190 + k * 22, ln, TEXT, 10, "start"))
         if i < 3:
             parts.append(arrow(x + wd + 1, 110, x + 211, 110, AMBER, wdt=2.5))
-    parts.append(text(w / 2, 325, "Read it left to right: 4 lines become 2 answers. On a real log, 10,000 lines can "
+    parts.append(text(w / 2, 325, "Read it left to right: 5 lines become 2 answers. On a real log, 10,000 lines can "
                       "become 3.", 12, TEXT))
     parts.append(text(w / 2, 347, "Sample lines are illustrative.", 11, MUTED, italic=True))
     return svg(w, h, "\n".join(parts),
-               "A pipeline in four stages, with sample data. cat access.log emits every line. grep '500' keeps only the "
-               "server errors. awk '{print $1}' keeps just the client IP of each. sort | uniq -c counts them: 2 from "
+               "A pipeline in four stages, with sample data. The file access.log holds every line. grep ' 500 ' keeps "
+               "only the three server errors. awk '{print $1}' keeps just the client IP of each. sort | uniq -c counts them: 2 from "
                "10.0.0.9 and 1 from 10.0.0.7. Each stage hands a smaller, sharper stream to the next. The sample lines "
                "are illustrative.")
 
@@ -354,7 +355,7 @@ def process_tree():
     w, h = 900, 470
     parts = frame(w, h, "Every process has a parent; follow them up and you reach PID 1")
     nodes = {"systemd": (450, 110, "systemd", "1", AMBER),
-             "sshd": (250, 200, "sshd", "892", BLUE), "sess": (250, 290, "sshd: you@pts/0", "1220", BLUE),
+             "sshd": (250, 200, "sshd", "892", BLUE), "sess": (250, 290, "sshd-session: you@pts/0", "1220", BLUE),
              "bash": (250, 380, "bash", "1234", GREEN), "ls": (450, 420, "ls", "1235", GREEN),
              "ngm": (680, 210, "nginx master", "445", PURPLE), "ngw": (680, 330, "nginx worker", "446", PURPLE)}
     edges = (("systemd", "sshd"), ("sshd", "sess"), ("sess", "bash"), ("bash", "ls"), ("systemd", "ngm"), ("ngm", "ngw"))
@@ -367,14 +368,15 @@ def process_tree():
                      f'stroke="{col}" stroke-width="2"/>')
         parts.append(code(x, y - 2, name, TEXT, 12, weight="bold"))
         parts.append(code(x, y + 15, f"PID {pid}", col, 10))
-    parts.append(text(450, 158, "init: parent of everything", 11, MUTED, italic=True))
-    parts.append(text(110, 292, "one per login", 11, BLUE, "middle", italic=True))
+    parts.append(text(522, 115, "ancestor of every user-space process", 12, TEXT, "start", italic=True))
+    parts.append(text(62, 292, "one per login", 11, BLUE, "middle", italic=True))
     parts.append(text(120, 382, "your shell", 11, GREEN, "middle", italic=True))
     parts.append(text(560, 425, "the command you ran", 11, GREEN, "start", italic=True))
-    parts.append(text(760, 380, "does the actual serving", 11, MUTED, italic=True))
+    parts.append(text(680, 374, "does the actual serving", 11, PURPLE, italic=True))
     return svg(w, h, "\n".join(parts),
-               "A process tree. systemd, PID 1, is the parent of everything. Under it, the SSH daemon sshd, PID 892, "
-               "forks one session process per login, shown as sshd: you@pts/0; that session starts your shell, bash, "
+               "A process tree. systemd, PID 1, is the ancestor of every user-space process. Under it, the SSH daemon sshd, "
+               "PID 892, starts one session process per login, shown as sshd-session: you@pts/0; that session starts "
+               "your shell, bash, "
                "PID 1234, which starts the command you ran, ls, PID 1235. Also under systemd, the nginx master, PID "
                "445, starts an nginx worker, PID 446, which does the actual serving.")
 
@@ -389,7 +391,7 @@ def service_account():
     parts += box3d(180, 255, 150, 40, 40, shade(BLUE, -0.45))
     parts.append(text(262, 210, "nginx worker", 13, TEXT, weight="bold"))
     parts.append(code(255, 290, "runs as www-data", BLUE, 12))
-    rows = ((130, "read the web files", "/var/www/html", "www-data:www-data", "allowed", GREEN),
+    rows = ((130, "read the web files", "/var/www/html/index.html", "root:www-data 640", "allowed: through its group", GREEN),
             (230, "read app secrets", "/etc/myapp/secrets", "root:root 600", "denied", RED),
             (330, "write its own config", "/etc/nginx/nginx.conf", "root:root 644", "denied: 644 lets it read, not write",
              RED))
@@ -404,7 +406,7 @@ def service_account():
     parts.append(text(w / 2, 410, "If nginx is compromised, the attacker inherits www-data, not root.", 12, TEXT))
     return svg(w, h, "\n".join(parts),
                "A request reaches an nginx worker running as the service account www-data. Reading the web files in "
-               "/var/www/html, owned by www-data, is allowed. Reading the app secrets in /etc/myapp/secrets, root:root "
+               "/var/www/html/index.html, root:www-data with mode 640, is allowed through its group, though it cannot change the file. Reading the app secrets in /etc/myapp/secrets, root:root "
                "with mode 600, is denied. Writing its own config, /etc/nginx/nginx.conf, root:root with mode 644, is "
                "denied: 644 lets it read the file but not write it. If nginx is compromised, the attacker inherits "
                "www-data, not root.")

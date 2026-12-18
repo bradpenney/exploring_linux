@@ -1,14 +1,16 @@
 ---
 date: "2025-07-21 21:44"
 title: From First SSH Login to Production
-description: Enterprise Linux from first SSH login to production mastery — built for developers who need Linux to work, and IT professionals who need to own it.
+description: Enterprise Linux from first SSH login to running production servers, RHEL and Debian side by side, for developers and the IT professionals who run Linux.
 ---
 
 <img src="images/exploring_linux_dark.png" alt="Exploring Linux" class="img-responsive-right" width="300">
 
 # Exploring Enterprise Linux
 
-Linux runs the infrastructure that matters — the servers, the pipelines, the containers, the cloud. This site takes you from first login to production confidence, at whatever level you need.
+Servers, build pipelines, containers and cloud instances run on Linux, and the people who build and operate them do much of their work at its command line. This site starts at the first SSH (Secure Shell) login and continues to the kernel features that containers are built from. Each tier builds on the one before, so start at the level that matches what you already know.
+
+The two major distribution families are covered side by side. Where Red Hat Enterprise Linux (RHEL) and its relatives (Fedora, Rocky Linux, AlmaLinux) differ from Debian and Ubuntu, a pair of tabs shows both; choose your family once and every page follows that choice.
 
 ---
 
@@ -20,7 +22,7 @@ Linux runs the infrastructure that matters — the servers, the pipelines, the c
 
     ---
 
-    You write software and Linux is where it runs. You're not trying to become a sysadmin — you need to get connected, stay safe, and get back to building.
+    For developers whose code runs on Linux servers: get connected, look around without changing anything, read the logs, and get back to building.
 
     [:octicons-arrow-right-24: Start with Day One](day_one/overview.md)
 
@@ -28,7 +30,7 @@ Linux runs the infrastructure that matters — the servers, the pipelines, the c
 
     ---
 
-    You're a sysadmin, platform engineer, or SRE — or moving into one of those roles. You know IT. You need to know Linux specifically.
+    For system administrators, platform engineers and site reliability engineers (SREs), or anyone moving into those roles, who already know IT and now need Linux specifically.
 
     [:octicons-arrow-right-24: Start with Essentials](essentials/overview.md)
 
@@ -38,7 +40,7 @@ Linux runs the infrastructure that matters — the servers, the pipelines, the c
 
 ## How It's Organized
 
-Four tracks past Day One, each with its own overview covering exactly what's inside.
+Three tiers follow Day One. Essentials and Efficiency each have an overview page describing exactly what's inside.
 
 <div class="grid cards two-col" markdown>
 
@@ -46,23 +48,25 @@ Four tracks past Day One, each with its own overview covering exactly what's ins
 
     ---
 
-    The Linux commands and concepts every sysadmin and platform engineer must own — the command line, users & access, text & pipelines, system basics, and Bash scripting.
+    The commands and concepts a Linux administrator uses every day: the command line, users and access, text and pipelines, processes, and Bash scripting.
 
 -   :material-lightning-bolt: **[Efficiency](efficiency/overview.md)**
 
     ---
 
-    The kernel mechanisms underneath the commands — namespaces, cgroups, and capabilities (the primitives behind every container), plus swap and the OOM killer.
+    The kernel features underneath the commands: namespaces, control groups (cgroups) and capabilities, which every container is built from, plus swap and the out-of-memory (OOM) killer.
 
--   :material-target: **Mastery** *(coming soon)*
+-   :material-target: **Mastery** *(in progress)*
 
     ---
 
-    Production-grade Linux for engineers who own infrastructure: storage and LVM, containers with Podman, system hardening, and performance tuning.
+    Production Linux for engineers who run infrastructure. It will cover storage and logical volume management (LVM), containers with Podman, system hardening, and performance tuning.
 
 </div>
 
 ## Deep Dives
+
+A Deep Dive follows one topic from its first article to its last without leaving this site:
 
 <div class="grid cards" markdown>
 
@@ -70,7 +74,7 @@ Four tracks past Day One, each with its own overview covering exactly what's ins
 
     ---
 
-    Ordered article series that stay inside this site, start to finish — The Command Line, Text & Pipelines, Users & Access, Bash Scripting, and System Isolation.
+    Ordered reading series for The Command Line, Text & Pipelines, Users & Access, Bash Scripting and System Isolation. The list lives on bradpenney.io, and every step in these series is an article on this site.
 
 </div>
 
@@ -78,7 +82,7 @@ Four tracks past Day One, each with its own overview covering exactly what's ins
 
 This site is part of a family of progressive technical learning resources:
 
-- [Exploring Containers](https://containers.bradpenney.io) — namespaces and cgroups, one layer up, packaged into a container
+- [Exploring Containers](https://containers.bradpenney.io) — namespaces and cgroups one layer up, packaged as a container
 - [Exploring Kubernetes](https://k8s.bradpenney.io) — the orchestrator that runs on a fleet of Linux hosts
 - [Exploring Python](https://python.bradpenney.io) — automating the systems this site teaches you to administer
 - [Exploring C](https://c.bradpenney.io) — the language the Linux kernel itself is written in

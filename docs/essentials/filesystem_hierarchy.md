@@ -1,7 +1,7 @@
 ---
 date: "2025-08-13 21:28"
 title: Linux Filesystem Hierarchy - Where Everything Lives
-description: "Understand the Linux filesystem hierarchy: where configuration, logs, binaries, and application data live, and why. The mental map every sysadmin needs."
+description: "The Linux filesystem hierarchy: where configuration, logs, binaries and application data live on every distribution, why, and how to find them on a new server."
 ---
 
 # Linux Filesystem Hierarchy
@@ -28,19 +28,17 @@ description: "Understand the Linux filesystem hierarchy: where configuration, lo
 
 Inherit a new server. SSH in. Where's the config file? Where are the logs? Where did the team install that custom application?
 
-On Windows, the answer depends on the vendor, the installer, and sometimes the mood of whoever set it up. On Linux, you already know — because the filesystem hierarchy is standardized. Once you have the map in your head, you'll know exactly where to look on any Linux system, any distribution, any server you'll ever touch.
+On Linux, the answers are mostly settled before you log in, because the directory layout is standardized: configuration goes in one place, logs in another, installed software in a third. The vendor and the installer decide much less than they would on Windows. Learn the map once and it holds on nearly every Linux server and distribution you'll meet.
 
-That mental map is what this article builds.
+This article builds that map: the principle behind the layout, the directories you'll use most, the virtual ones the kernel generates, and where to look for each kind of file.
 
 ---
 
 ## Where You Might Have Seen This
 
-If you've administered Windows servers, this maps directly: `/etc` is where service configuration lives (the Linux equivalent of the registry and `C:\ProgramData\` combined), `/home` is `C:\Users\`, `/var/log` is the Event Log data on disk, and `/opt` is `C:\Program Files\` for third-party software. The key difference: Linux makes the organizational boundary explicit and consistent by spec, the same layout on RHEL, Ubuntu, and Debian.
+On Windows servers, the closest equivalents are: `/etc` for the registry and `C:\ProgramData\` combined, `/home` for `C:\Users\`, `/var/log` for the files behind Event Viewer, and `/opt` for `C:\Program Files\`. The difference is that Linux writes the boundaries down in a standard, so the layout is the same on RHEL, Ubuntu and Debian.
 
-If you've worked with Docker or containers, you've already been inside this structure hundreds of times. Every container image uses the same FHS layout — which is why `nginx` config always lands at `/etc/nginx/nginx.conf` regardless of the base image.
-
-If you've used any cloud provider's Linux instances (AWS, GCP, Azure), you've been here too. The first thing you do after SSH-ing in is `ls /etc/` and `cat /etc/os-release`. Now you'll know why.
+Container images built on a Linux distribution use the same layout inside, which is why the official nginx image keeps its configuration at `/etc/nginx/nginx.conf`, the same path as an nginx installed from a package.
 
 ---
 
@@ -48,11 +46,11 @@ If you've used any cloud provider's Linux instances (AWS, GCP, Azure), you've be
 
 Linux distributions look different on the surface: different package managers, init systems, default software. But open a shell on RHEL, Ubuntu, Debian, or Arch and you'll find the same top-level directories in the same places.
 
-That's not coincidence. It's the [Filesystem Hierarchy Standard](https://refspecs.linuxfoundation.org/FHS_3.0/fhs/index.html) (FHS), maintained by the Linux Foundation. Distributions that comply with FHS follow the same layout conventions, which means the skills you build on one system transfer directly to another.
+That's not coincidence. The layout is defined by the [Filesystem Hierarchy Standard](https://refspecs.linuxfoundation.org/FHS_3.0/fhs/index.html) (FHS), whose current version, 3.0, was published by the Linux Foundation in 2015. Distributions that follow it share the same conventions, so what you learn on one system transfers to another. systemd documents the modern refinements of the same layout in `man file-hierarchy`.
 
 ### The Organizing Principle
 
-Every directory in the Linux filesystem has a purpose category, and that category is consistent:
+Each top-level directory holds one kind of file, and the kinds are the same everywhere:
 
 - **Configuration** that controls behavior → `/etc`
 - **Data that changes during operation** (logs, state, cache) → `/var`
@@ -61,16 +59,16 @@ Every directory in the Linux filesystem has a purpose category, and that categor
 - **Third-party, self-contained apps** → `/opt`
 - **Runtime data** (PIDs, sockets, disappears on reboot) → `/run`
 
-The practical implication: when something isn't working, you check `/etc` for misconfiguration and `/var/log` for the error. When you need to find a binary, you check `/usr/bin`, `/usr/sbin`, or `/usr/local/bin`. You don't search — you know.
+The practical result: when something isn't working, you check `/etc` for misconfiguration and `/var/log` for the error. When you need a binary, you check `/usr/bin`, `/usr/sbin` or `/usr/local/bin`. You go to the right place instead of searching for it.
 
 !!! tip "Why This Matters in Production"
-    When production is down, you don't have time to search. An engineer who has this layout internalized goes straight to `/var/log/nginx/error.log` or `journalctl -u myapp`. Someone without it `find`s blindly and burns minutes they don't have. Knowing the hierarchy cold is the difference between a 5-minute diagnosis and a 30-minute one.
+    During an outage, every minute spent searching is a minute the service stays down. With the layout memorized, you go straight to `/var/log/nginx/error.log` or `journalctl -u myapp`; without it, you run `find` across the whole disk and wait.
 
 ---
 
 ## The Map
 
-Here's the top-level structure and what each section of the tree is for:
+The top level of the tree, with what each directory is for:
 
 <figure markdown>
 ![The top of the Linux filesystem tree. From the root, /: /etc holds system configuration; /var holds data that changes, including /var/log for log files, /var/lib for application state and /var/cache for cached data; /usr holds installed software, including /usr/bin for user programs, /usr/sbin for admin programs and /usr/local for software you install yourself; /home holds users' home directories; /opt holds third-party applications; /boot holds the boot loader and kernel; /proc, /sys, /run and /dev are virtual, made by the kernel rather than stored on disk; and /tmp, /srv, /mnt and /root cover the rest.](../images/filesystem_hierarchy/map.svg){ width="900" }
@@ -83,11 +81,13 @@ ls /
 # proc  root  run  sbin  srv  sys  tmp  usr  var
 ```
 
-Six categories, one map. Here's what actually lives in the ones you'll touch most:
+Those six categories cover most of the map. The cards below go inside the directories you'll use most:
 
 ---
 
 ## The Directories That Matter Most
+
+Each card says why the directory matters, then what you'll find in it:
 
 <div class="grid cards" markdown>
 
@@ -111,7 +111,7 @@ Six categories, one map. Here's what actually lives in the ones you'll touch mos
     4. filesystem mount configuration.
     5. distribution identity.
 
-    **Key insight:** When something isn't working, `/etc/` is where you look for misconfiguration. When you need to change behavior, `/etc/` is where you make the change.
+    **Key insight:** when something isn't working, `/etc/` is where you look for misconfiguration, and where behavior is changed. On servers managed by a configuration tool such as Ansible, that tool writes these files, and a hand edit is overwritten on its next run: change the tool's source, not the server.
 
 -   :material-chart-line: **/var — Variable Data**
 
@@ -127,17 +127,17 @@ Six categories, one map. Here's what actually lives in the ones you'll touch mos
     ```
 
     1. system and application logs.
-    2. application state databases.
+    2. each service's persistent state, plus the package manager's own database.
     3. cached package data.
     4. queued jobs (mail, print, cron).
 
-    **Key insight:** `/var/log/` is your first stop when diagnosing problems. Disk space issues are almost always caused by `/var` growing unchecked — logs or databases.
+    **Key insight:** `/var/log/` is your first stop when diagnosing problems, and `/var` is the usual suspect when a disk fills up: logs, caches and application data all grow there.
 
 -   :material-package: **/usr — Installed Software**
 
     ---
 
-    **Why it matters:** The vast majority of executables, libraries, and documentation for installed packages lives here. It's meant to be read-only during normal operation — software goes in, the system reads it.
+    **Why it matters:** almost every executable, library and documentation file that packages install lives here. It's meant to be read-only during normal operation: the package manager writes it, everything else only reads it.
 
     ``` bash title="What Lives in /usr"
     ls /usr/bin/           # (1)!
@@ -176,7 +176,7 @@ Six categories, one map. Here's what actually lives in the ones you'll touch mos
     4. your home directory.
     5. shortcut to go home.
 
-    **Key insight:** `/root` is the root user's home, not `/home/root`. It's intentionally separate. SSH keys live at `~/.ssh/authorized_keys` — finding these matters when you're debugging auth issues.
+    **Key insight:** `/root` is the root user's home, not `/home/root`, so that root can still log in when `/home` is on a separate disk that hasn't mounted. Each user's `~/.ssh/authorized_keys` lists the public keys allowed to log in as that user, which is the first file to check when key-based login fails.
 
 </div>
 
@@ -205,19 +205,19 @@ Six categories, one map. Here's what actually lives in the ones you'll touch mos
 
     ``` bash title="What Lives in /boot"
     ls /boot/
-    # config-5.14.0-284.11.1.el9_2.x86_64
+    # config-5.14.0-427.13.1.el9_4.x86_64
     # grub2/
-    # initramfs-5.14.0-284.11.1.el9_2.x86_64.img
-    # vmlinuz-5.14.0-284.11.1.el9_2.x86_64
+    # initramfs-5.14.0-427.13.1.el9_4.x86_64.img
+    # vmlinuz-5.14.0-427.13.1.el9_4.x86_64
     ```
 
-    **Key insight:** Disk space issues in `/boot` happen on systems with many kernel versions installed. `rpm -q kernel` or `dpkg --list linux-image*` shows what's there; `dnf remove` or `apt autoremove` cleans old ones.
+    **Key insight:** `/boot` is often a small separate partition, and it fills up when many kernel versions pile up. `rpm -q kernel` (RHEL family) or `dpkg --list 'linux-image*'` (Debian/Ubuntu) shows what's installed. `dnf` keeps three kernels by default and removes the oldest on each update; on Debian and Ubuntu, `apt autoremove` removes ones no longer needed.
 
 -   :material-server: **/srv — Service Data**
 
     ---
 
-    **Why it matters:** Data served by the system — web server document roots, FTP content. Not every distribution uses this consistently, but it's worth knowing.
+    **Why it matters:** the FHS intends it for data the system serves to others, such as web or file-transfer content. Few distributions use it by default, so it's often empty, but some teams put their sites here.
 
     ``` bash title="What Lives in /srv"
     ls /srv/               # (1)!
@@ -225,7 +225,7 @@ Six categories, one map. Here's what actually lives in the ones you'll touch mos
 
     1. often: `http/`, `ftp/`, or empty.
 
-    **Key insight:** Some web servers default to `/var/www/html/` instead. Check the web server config in `/etc/nginx/` or `/etc/httpd/` to find where the document root actually is.
+    **Key insight:** web servers usually default elsewhere: `/var/www/html/` for Apache on both families and nginx on Debian and Ubuntu, `/usr/share/nginx/html/` for nginx on the RHEL family. The `root` setting in the web server's config in `/etc/` says where the document root actually is.
 
 -   :material-harddisk: **/mnt and /media — Mount Points**
 
@@ -234,13 +234,12 @@ Six categories, one map. Here's what actually lives in the ones you'll touch mos
     **Why it matters:** Temporary and removable filesystems get mounted here. `/mnt` is for manually mounted filesystems (NFS shares, extra disks). `/media` is typically for auto-mounted removable media.
 
     ``` bash title="Checking Mounted Filesystems"
-    mount | grep -v "^cgroup\|^sys\|^proc\|^dev"   # (1)!
-
-    df -h   # (2)!
+    df -hT -x tmpfs -x devtmpfs   # (1)!
+    findmnt                       # (2)!
     ```
 
-    1. Filters virtual mounts, shows real mounted filesystems.
-    2. Shows disk usage for all mounted filesystems.
+    1. Every mounted filesystem that's on a real device, with its type (`-T`) and usage, leaving out the in-memory ones.
+    2. Every mount on the system as a tree, showing what's mounted inside what.
 
 </div>
 
@@ -248,7 +247,7 @@ Six categories, one map. Here's what actually lives in the ones you'll touch mos
 
 ## Virtual Filesystems: The Exceptions
 
-Not everything under `/` is on your hard drive. Several directories are **virtual filesystems** — they exist only in memory and are generated by the kernel at boot. They disappear when the system powers off.
+Not everything under `/` is on disk. Several directories are **virtual filesystems**: the kernel generates their contents on demand, in memory, and they vanish when the system powers off.
 
 !!! warning "Don't Write to Virtual Filesystems"
     Writing to `/proc` or `/sys` can change kernel behavior immediately: some changes are used intentionally (tuning kernel parameters via `/proc/sys/`), but doing so incorrectly can destabilize a running system. Never write to these directories unless you know exactly what you're doing.
@@ -259,7 +258,7 @@ Not everything under `/` is on your hard drive. Several directories are **virtua
 | `/sys` | Virtual (sysfs) | Kernel's view of hardware devices and drivers |
 | `/run` | Virtual (tmpfs) | Runtime data: PID files, sockets, lock files — reset at boot |
 | `/dev` | Virtual (devtmpfs) | Device files — your disks, terminals, random number generators |
-| `/tmp` | Usually tmpfs | Temporary files — cleared on reboot (sometimes cleared on each boot) |
+| `/tmp` | Depends on the distribution | Temporary files. In memory (tmpfs) on Fedora and Debian 13 and later, so emptied at every reboot. On disk on RHEL and Ubuntu, where `systemd-tmpfiles` deletes old files (after 10 days, on RHEL); `/usr/lib/tmpfiles.d/tmp.conf` holds the rule. Never rely on it either way |
 
 ``` bash title="Reading from Virtual Filesystems (Safe)"
 cat /proc/cpuinfo          # (1)!
@@ -279,7 +278,10 @@ ls /sys/class/net/         # (6)!
 5. what command started that process.
 6. network interfaces.
 
-**The `/proc` trick:** Every running process has a directory at `/proc/PID/`. If you know a process's PID, you can read its open files (`/proc/PID/fd/`), environment variables (`/proc/PID/environ`), and more, all without any special tools.
+**The `/proc` trick:** every running process has a directory at `/proc/PID/`. Knowing a process's ID (PID), you can read its open files (`/proc/PID/fd/`), its environment variables (`/proc/PID/environ`) and more, with no special tools.
+
+!!! warning "What /proc reveals about secrets"
+    By default, `/proc/PID/cmdline` is readable by every user on the system, so a password passed as a command-line argument is visible to all of them. `/proc/PID/environ` is readable only by the process's owner and root, which makes environment variables safer, but every program running as that user can read them, and every child process inherits a copy. That's why secrets belong in files with tight permissions, or in a secrets manager, rather than on command lines. The [history warning in Command Line Fundamentals](command_line_fundamentals.md#navigating-history-without-ctrlr) covers the other place command-line secrets end up.
 
 One more wrinkle to the map before it's complete: a few of the "real" directories aren't where they used to be either.
 
@@ -307,7 +309,7 @@ ls -la / | grep "\->"
 
 === "Configuration Files"
 
-    **The answer is almost always /etc.**
+    **The answer is almost always `/etc`.**
 
     ``` bash title="Finding Configuration"
     # Service configuration
@@ -337,27 +339,27 @@ ls -la / | grep "\->"
 
 === "Log Files"
 
-    **Always check /var/log first.**
+    **Check `/var/log` first, then the journal.**
 
     ``` bash title="Finding Logs"
     ls /var/log/                # (1)!
     ls /var/log/nginx/          # (2)!
-    ls /var/log/postgresql/     # (3)!
 
-    # Most important logs
-    tail -f /var/log/messages       # (4)!
-    tail -f /var/log/syslog         # (5)!
-    journalctl -f                   # (6)!
-    journalctl -u nginx.service     # (7)!
+    # The general system log
+    sudo tail -f /var/log/messages  # (3)!
+    sudo tail -f /var/log/syslog    # (4)!
+    journalctl -f                   # (5)!
+    journalctl -u nginx.service     # (6)!
     ```
 
-    1. everything logs.
+    1. Every log file and per-application log directory.
     2. nginx access and error logs.
-    3. PostgreSQL logs.
-    4. general system messages (RHEL/CentOS).
-    5. general system messages (Debian/Ubuntu).
-    6. systemd journal (all modern systems).
-    7. logs for a specific service.
+    3. General system messages on the RHEL family (root-only).
+    4. General system messages on Debian and Ubuntu, where `rsyslog` is installed.
+    5. The systemd journal, on every modern distribution.
+    6. One service's journal entries.
+
+    [Reading Logs](../day_one/reading_logs.md) covers both kinds of log in depth.
 
     **Pattern:** If you know the service name, look in `/var/log/<servicename>/`. If nothing's there, use `journalctl -u <servicename>`.
 
@@ -392,23 +394,22 @@ ls -la / | grep "\->"
 
     ``` bash title="Finding Application Data"
     # Package-managed services store state here
-    ls /var/lib/postgresql/     # (1)!
-    ls /var/lib/docker/         # (2)!
-    ls /var/lib/rpm/            # (3)!
+    ls /var/lib/                # (1)!
+    ls /var/lib/containers/     # (2)!
 
     # Vendor/self-installed applications
-    ls /opt/myapp/              # (4)!
+    ls /opt/myapp/              # (3)!
 
-    # Check the service's config for where it stores data
-    grep -i "data.dir\|datadir\|data_directory" /etc/postgresql/*/main/postgresql.conf
+    # Ask systemd where the service keeps its state
+    systemctl cat myapp | grep -E 'StateDirectory|WorkingDirectory'  # (4)!
     ```
 
-    1. PostgreSQL data directory.
-    2. Docker container storage.
-    3. RPM package database.
-    4. self-contained third-party app.
+    1. One directory per service that keeps persistent state.
+    2. Podman's image and container storage when run as root (Docker's is `/var/lib/docker/`).
+    3. A self-contained third-party application.
+    4. `StateDirectory=myapp` in a unit file means systemd creates and owns `/var/lib/myapp/` for the service.
 
-    **Pattern:** For package-manager-installed services, start with `/var/lib/<servicename>/`. For everything else, check `/opt/` and look at the service's config in `/etc/` to find the data directory setting.
+    **Pattern:** for services installed by the package manager, start with `/var/lib/<servicename>/`. For everything else, check `/opt/`, and the service's unit file or its config in `/etc/` for the data directory setting.
 
 ---
 
@@ -418,14 +419,14 @@ ls -la / | grep "\->"
 |-----------|---------|-------------|-------------------|
 | `/etc` | System configuration | ✅ Yes | Misconfiguration, changing service behavior |
 | `/var/log` | Log files | ✅ Yes | Troubleshooting, auditing |
-| `/var/lib` | Application state | ✅ Yes | Database files, package databases |
+| `/var/lib` | Application state | ✅ Yes | Service state, the package manager's database |
 | `/var/cache` | Cached data | ✅ Yes | Package cache, disk space issues |
 | `/usr/bin` | User executables | ✅ Yes | Finding binaries installed by packages |
 | `/usr/local/bin` | Local executables | ✅ Yes | Custom scripts, manually installed tools |
 | `/opt` | Third-party software | ✅ Yes | Vendor apps, self-contained tools |
 | `/home` | User home dirs | ✅ Yes | User files, SSH keys, shell config |
 | `/boot` | Kernel and boot loader | ✅ Yes | Boot issues, kernel updates |
-| `/tmp` | Temporary files | ❌ Cleared on reboot | Scratch space, never put important data here |
+| `/tmp` | Temporary files | ❌ Cleared at reboot or on a schedule | Scratch space, never put important data here |
 | `/proc` | Kernel process info | ❌ Virtual | Live process inspection, kernel tuning |
 | `/sys` | Kernel device info | ❌ Virtual | Hardware introspection, driver tuning |
 | `/run` | Runtime data | ❌ Cleared on reboot | PID files, sockets, lock files |
@@ -448,7 +449,7 @@ ls -la / | grep "\->"
         ``` bash title="Verifying Your Mental Map"
         # Configuration
         ls /etc/nginx/
-        # nginx.conf  conf.d/  sites-available/  ...
+        # nginx.conf  conf.d/  mime.types  ...   (plus sites-available/ and sites-enabled/ on Debian/Ubuntu)
 
         # Logs
         ls /var/log/nginx/
@@ -495,7 +496,7 @@ ls -la / | grep "\->"
         **Pattern:** When tracing an unknown service, go `/etc` → `/var/log` → `which` → `/var/lib` and `/opt`. Systemd can also tell you: `systemctl cat myapp.service` shows the unit file, which often reveals paths to config, data, and the binary directly.
 
 ??? question "Exercise 3: Disk Space Investigation"
-    The server's disk is 85% full and growing. Using only filesystem knowledge from this article, identify where to look for the cause.
+    The server's root filesystem is nearly full and still growing. Using only the filesystem knowledge from this article, find where to look for the cause.
 
     ??? tip "Solution"
         ``` bash title="Disk Space Investigation"
@@ -503,23 +504,22 @@ ls -la / | grep "\->"
         df -h
 
         # If it's the root filesystem (/), drill down
-        du -sh /var/log/*  | sort -hr | head -10  # (1)!
-        du -sh /var/lib/*  | sort -hr | head -10
-        du -sh /opt/*      | sort -hr | head -10
-
-        # If /var is a separate mount, check inside it
-        du -sh /var/*      | sort -hr | head -10
+        sudo du -xsh /var/* 2>/dev/null     | sort -hr | head -10  # (1)!
+        sudo du -xsh /var/log/* 2>/dev/null | sort -hr | head -10
+        sudo du -xsh /opt/* 2>/dev/null     | sort -hr | head -10
         ```
 
-        1. `du -sh` gives a human-readable summary per directory. `sort -hr` sorts in human-readable descending order (largest first). `head -10` limits to the top 10.
+        1. `du -sh` gives one human-readable total per directory, and `-x` stays on this filesystem rather than counting other disks mounted inside it. It runs with `sudo` because it has to read every directory to add it up; without it, the directories you can't read are silently left out. `sort -hr` puts the largest first.
 
-        **Most common culprits (in order):**
+        **Common culprits:**
 
-        1. `/var/log/` — unchecked logs from a verbose application
-        2. `/var/lib/docker/` — container images and layers accumulating
-        3. `/var/lib/postgresql/` or other database directories growing
-        4. `/opt/` — an application dumping files without cleanup
-        5. `/tmp/` — rarely, but possible if it's on the root filesystem
+        1. `/var/log/`: logs from a verbose application, or logs that are never rotated
+        2. `/var/lib/containers/` or `/var/lib/docker/`: old container images piling up
+        3. `/var/lib/<service>/`: a service's data growing without a limit
+        4. `/opt/`: an application writing files and never cleaning up
+        5. `/tmp/` and `/var/tmp/`: when they're on the root filesystem
+
+        If `df` says the disk is full but `du` can't account for the space, a deleted file is probably still held open by a running process: the space isn't freed until the process closes it. `sudo lsof +L1` lists such files; restarting the process that holds one releases the space.
 
 ---
 
@@ -532,15 +532,13 @@ The Linux filesystem is organized by purpose, not by application:
 - **/usr** — installed software (`/usr/bin` for packages, `/usr/local/bin` for custom)
 - **/opt** — self-contained third-party applications
 - **/proc**, **/sys**, **/run** — virtual filesystems (kernel-generated, ephemeral)
-- **/tmp** — temporary files, cleared on reboot
+- **/tmp** — temporary files, cleared at reboot or on a schedule depending on the distribution
 
-When something isn't working: check `/etc/` for misconfiguration, `/var/log/` for error messages. When you can't find a binary: `which` it or check `/usr/bin/`, `/usr/sbin/`, `/usr/local/bin/`, and `/opt/`. When disk is full: `du -sh /var/*` is your first move.
+When something isn't working: check `/etc/` for misconfiguration, `/var/log/` for error messages. When you can't find a binary: `which` it or check `/usr/bin/`, `/usr/sbin/`, `/usr/local/bin/`, and `/opt/`. When the disk is full: `sudo du -xsh /var/*` is your first move.
 
 ## What's Next?
 
-You know where things live. Now you need to find specific things efficiently — when you know *what* you're looking for but not the exact path.
-
-Head to **[Finding Files](finding_files.md)** to learn `find`, `locate`, and `which`, and the practical patterns for locating any file, config, log, or binary on a system you've never touched before.
+[Finding Files](finding_files.md) is next: `find`, `locate` and `which`, for when you know *what* you're looking for but not where it is.
 
 ---
 
@@ -548,7 +546,8 @@ Head to **[Finding Files](finding_files.md)** to learn `find`, `locate`, and `wh
 
 ### Command References
 
-- `man hier` — the filesystem hierarchy manual page (built into every Linux system)
+- `man hier` — the filesystem hierarchy manual page
+- `man file-hierarchy` — systemd's description of the modern layout, including `/run` and the merged `/usr`
 - `man find` — finding files by path, name, size, and modification time
 - `man df` — disk space reporting
 - `man du` — directory size reporting
@@ -556,12 +555,12 @@ Head to **[Finding Files](finding_files.md)** to learn `find`, `locate`, and `wh
 ### Deep Dives
 
 - [Filesystem Hierarchy Standard 3.0](https://refspecs.linuxfoundation.org/FHS_3.0/fhs/index.html) — the official specification
-- [The Linux Documentation Project: Filesystem](https://tldp.org/LDP/Linux-Filesystem-Hierarchy/html/) — detailed explanations of every directory
+- [The Linux Documentation Project: Filesystem](https://tldp.org/LDP/Linux-Filesystem-Hierarchy/html/) — detailed explanations of every directory (written in 2004, so it predates the merged `/usr`)
 - [UsrMerge on Fedora Wiki](https://fedoraproject.org/wiki/Features/UsrMove) — background on why `/bin` → `/usr/bin` happened
 
 ### Official Documentation
 
-- [Red Hat: Linux Filesystem Hierarchy](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/9/html/managing_file_systems/assembly_overview-of-available-file-systems_managing-file-systems) — RHEL filesystem management
+- [systemd file-hierarchy](https://www.freedesktop.org/software/systemd/man/latest/file-hierarchy.html) — the systemd project's layout reference
 - [Debian Policy Manual: Filesystem](https://www.debian.org/doc/debian-policy/ch-opersys.html) — Debian's filesystem conventions
 - [The Linux Documentation Project](https://tldp.org/) — HOWTOs and guides
 

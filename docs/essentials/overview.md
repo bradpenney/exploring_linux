@@ -1,14 +1,14 @@
 ---
 date: "2026-06-03 21:58"
 title: "Essentials — Linux for IT Professionals"
-description: "The Linux commands and concepts every sysadmin and platform engineer must own. Five categories from command line fundamentals to Bash scripting automation."
+description: "The Linux commands and concepts behind everyday administration, in five categories: the command line, users and access, text and pipelines, processes, and Bash."
 ---
 
 # Essentials
 
-You know IT. You've administered Windows, worked with Active Directory, written PowerShell, managed infrastructure. Linux uses different tools and different conventions — this track covers what you specifically need to know.
+Administering Linux draws on the same ideas as administering any other system (accounts, permissions, services, automation), but with its own tools and conventions. Essentials covers those Linux specifics, and each article connects them to their equivalents elsewhere, such as Windows, Active Directory and PowerShell, in a section called "Where You Might Have Seen This".
 
-Five categories, built in order. Each one unlocks the next.
+The five categories build in order, each using the commands from the ones before it.
 
 <figure markdown>
 ![A route through the five Essentials categories in order: The Command Line, Users and Access, Text and Pipelines, System, and Bash Scripting. Each one unlocks the next.](../images/essentials_overview/route.svg){ width="900" }
@@ -27,25 +27,25 @@ Five categories, built in order. Each one unlocks the next.
 
     ---
 
-    The Linux permissions model — chmod, chown, umask, SUID, SGID, and user and group management.
+    The Linux permissions model: `chmod`, `chown`, the default-permissions mask (`umask`), the special set-user-ID and set-group-ID bits, and managing users and groups.
 
 -   :material-filter: **[Text & Pipelines](text_pipelines_overview.md)**
 
     ---
 
-    Stdin, stdout, stderr, pipes, redirection, and grep. The Unix toolkit for slicing and searching any text output.
+    The three streams every process has (standard input, output and error), pipes, redirection, and `grep`: the tools for slicing and searching any text output.
 
 -   :material-monitor: **[System](system_overview.md)**
 
     ---
 
-    Process inspection, signals, job control, and resource monitoring — controlling what's running and why.
+    Processes: finding them with `ps` and `top`, reading what they're doing, signals, and job control.
 
 -   :material-file-code: **[Bash Scripting](bash_scripting.md)**
 
     ---
 
-    Six articles from first script to reusable functions. The commands you've learned become automation tools.
+    Six articles from a first script to reusable functions, turning the commands from the earlier categories into automation.
 
 </div>
 
@@ -53,4 +53,4 @@ Five categories, built in order. Each one unlocks the next.
 
 ## What's Next
 
-After Essentials, the **[Efficiency](../efficiency/overview.md)** track goes underneath the commands — namespaces, cgroups, and the kernel isolation primitives behind every container — with systemd, `sed`, and package management still to come.
+After Essentials, [Efficiency](../efficiency/overview.md) goes underneath the commands, into the kernel features that isolate and limit processes and that every container is built from.

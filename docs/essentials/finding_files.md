@@ -1,7 +1,7 @@
 ---
 date: "2025-08-26 08:59"
-title: Finding Files in Linux - find, locate, and which
-description: Master Linux file discovery with find, locate, and which — learn to locate configs, logs, binaries, and large files on any system you encounter.
+title: "Finding Files in Linux: find, locate, and which"
+description: "Find files on any Linux system with find, locate, which and grep -r: configs, logs, binaries and large files, by name, size, age, owner, and what they contain."
 ---
 
 # Finding Files
@@ -28,18 +28,16 @@ description: Master Linux file discovery with find, locate, and which — learn 
 
 An unfamiliar server often comes with an immediate task attached: find an application's config file, find what's eating critically low disk space, or track down where a rotated log file's compressed version ended up.
 
-These are daily situations for sysadmins and DevOps engineers. The difference between 30 seconds and 30 minutes is knowing which tool to reach for.
+Each of those has a tool that answers it in seconds, and a wrong tool that answers it slowly or not at all. This article starts with choosing the tool, then spends most of its time on `find`, the one that can answer almost any question about files, and ends with acting on what it finds.
 
 ---
 
 ## Where You Might Have Seen This
 
-On Windows, you'd use File Explorer's search or the `where` command for executables. In your IDE, it's Ctrl+Shift+F (find in files). Those work on a single machine with a GUI. On Linux servers — often headless, often under load, often in the middle of an incident — you need tools that work fast from the command line and compose into scripts.
+The Windows `where` command finds executables the way `which` does, and PowerShell's `Get-ChildItem -Recurse` with `-Filter` does the job of `find`. The search box in File Explorer works from an index, like `locate`. Most Linux servers have no graphical interface, so these command-line tools are the only search there is, and because they're commands, the same search you type during an incident can go straight into a script.
 
-`find` in particular shows up everywhere: deployment scripts, cron jobs, log rotation configs, CI pipelines. Learning it interactively is also learning the tool you'll write in automation. The patterns transfer directly.
-
-!!! tip "Why Speed Matters Here"
-    When something breaks in production, finding the right config or log file fast isn't a convenience — it's the job. `find /etc -name "*.conf" -mtime -1` tells you everything that changed in configuration in the last 24 hours in seconds. Knowing `find` cold is one of the clearest separators between engineers who thrive in Linux environments and those who struggle.
+!!! tip "One search worth memorizing"
+    After a change breaks something, `sudo find /etc -type f -mtime -1` lists every configuration file modified in the last 24 hours. That's often the quickest route to what changed.
 
 ---
 
@@ -56,33 +54,34 @@ The right search tool depends on what you already know about the file:
 
 ## The Tools
 
+Each card covers one tool from that decision:
+
 <div class="grid cards" markdown>
 
 -   :material-magnify: **which / type -a — Finding Executables**
 
     ---
 
-    **Why it matters:** When you run `nginx`, what binary actually runs? `which` shows you the first match. `type -a` shows every match across your entire `$PATH` — critical when you have multiple versions installed.
+    **Why it matters:** when you type `python3`, the shell runs the first matching file in the directories listed in your `PATH` variable, in order. `which` shows that first match. `type -a`, a Bash builtin, shows every match in order, plus any alias or shell function of the same name, which `which` can't see.
 
     ``` bash title="Finding Executable Locations"
-    which nginx
-    # /usr/sbin/nginx
-
     which python3
-    # /usr/bin/python3
+    # /usr/local/bin/python3
 
-    type -a python3
+    type -a python3          # (1)!
+    # python3 is /usr/local/bin/python3
     # python3 is /usr/bin/python3
-    # python3 is /usr/local/bin/python3   ← virtualenv or custom install
     ```
 
-    **Key insight:** If `which` returns nothing, the command isn't in your `$PATH`. It might be installed but not on your PATH, or not installed at all. Use `find` next.
+    1. Two copies: one installed by hand in `/usr/local/bin`, and the distribution's in `/usr/bin`. `/usr/local/bin` comes first in the default `PATH`, so the hand-installed copy is the one that runs, which is a common reason a script behaves differently on two servers.
+
+    **Key insight:** if `which` finds nothing, the command isn't in any `PATH` directory: it's either not installed or installed somewhere else, and `find` is the next step. On Debian, ordinary users' `PATH` leaves out `/usr/sbin`, so `which nginx` finds nothing there unless run with `sudo`.
 
 -   :material-database-search: **locate — Fast Name Search**
 
     ---
 
-    **Why it matters:** `locate` searches a pre-built index instead of crawling the filesystem live. It's orders of magnitude faster than `find` for interactive name searches.
+    **Why it matters:** `locate` searches a database of file names built in advance, instead of walking the filesystem, so a search over the whole disk returns almost instantly. Current Fedora, RHEL, Debian and Ubuntu releases use the `plocate` package, which may need installing first. It only shows files you'd have permission to see anyway.
 
     ``` bash title="Using locate"
     locate nginx.conf
@@ -94,21 +93,21 @@ The right search tool depends on what you already know about the file:
 
     1. `-i` makes it case-insensitive.
 
-    **Key insight:** `locate` can be stale — it won't find files created since the last database update. Run `sudo updatedb` to refresh it. On many systems this runs nightly via cron, but on new servers or fresh installs it may never have run.
+    **Key insight:** the database is only as fresh as its last update: files created since then are missing, and deleted ones still appear. A systemd timer, `plocate-updatedb.timer`, rebuilds it once a day; on a freshly installed server it may not have run yet. `sudo updatedb` rebuilds it now.
 
     ``` bash title="Update locate Database"
     sudo updatedb       # (1)!
     locate myapp.conf   # (2)!
     ```
 
-    1. refresh the database.
-    2. now it will find newly created files.
+    1. Rebuild the database.
+    2. Now it finds files created since the last update.
 
 -   :material-file-search: **find — Flexible Filesystem Search**
 
     ---
 
-    **Why it matters:** `find` walks the filesystem live. It's slower than `locate` but can search by name, type, size, age, owner, permissions, or any combination. Indispensable for scripts because it's always accurate.
+    **Why it matters:** `find` walks the directory tree as it is right now. It's slower than `locate`, but it's always current, and it can search by name, type, size, age, owner, permissions or any combination of them.
 
     ``` bash title="find Basics"
     find /etc -name "nginx.conf"
@@ -116,15 +115,14 @@ The right search tool depends on what you already know about the file:
 
     find /var/log -name "*.log" -type f   # (1)!
 
-    find / -name "hosts" 2>/dev/null    # (2)!
+    find / -xdev -name "hosts" 2>/dev/null   # (2)!
     # /etc/hosts
-    # /var/lib/docker/containers/.../hosts
     ```
 
-    1. finds only files (not dirs) named `*.log` under `/var/log`.
-    2. `2>/dev/null` silences "Permission denied" errors for directories you can't read. The `2>` redirects stderr (file descriptor 2) to `/dev/null` (the discard device), keeping stdout clean.
+    1. Regular files (not directories) whose names end in `.log`, anywhere under `/var/log`.
+    2. `-xdev` keeps `find` on the root filesystem, skipping other disks and the kernel's virtual directories such as `/proc`. `2>/dev/null` discards the "Permission denied" messages for directories you can't read: `2>` redirects the error stream, and `/dev/null` throws away whatever is written to it. [Pipes and Redirection](pipes_and_redirection.md) covers both.
 
-    **Key insight:** `find` is the right tool for scripts. `locate` is fast but can return stale results. In automation, always use `find`.
+    **Key insight:** in scripts, use `find`. A script that depends on `locate` breaks whenever the database is out of date.
 
 -   :material-text-search: **grep -r — Search by Content**
 
@@ -136,12 +134,11 @@ The right search tool depends on what you already know about the file:
     grep -r "database_host" /etc/myapp/
     # /etc/myapp/config.yml:  database_host: db-prod-01
 
-    grep -rl "FAILED" /var/log/    # (1)!
-    # /var/log/auth.log
-    # /var/log/application/app.log
+    sudo grep -rl "Failed password" /var/log/    # (1)!
+    # /var/log/secure          (RHEL family; /var/log/auth.log on Debian/Ubuntu)
     ```
 
-    1. `-r` searches recursively. `-l` shows only filenames, not the matching lines — useful when you want to know *which files* contain a pattern, not the lines themselves.
+    1. `-r` searches recursively. `-l` prints only the names of files that contain a match, without the matching lines.
 
     **Key insight:** `grep -r` is for content; `find` is for file attributes. See the [grep article](grep.md) for the full story on searching inside files.
 
@@ -151,11 +148,11 @@ The right search tool depends on what you already know about the file:
 
 ## Mastering find
 
-`find` has a reputation for being intimidating. The syntax is unusual, but the pattern is consistent: `find [where] [what criteria] [what to do]`.
-
-Once you internalize the common filters, you'll reach for `find` constantly.
+`find`'s syntax looks unusual, but every command has the same shape: `find [where to start] [tests] [action]`. The tests filter the files, and the action says what to do with each match. With no action given, the action is `-print`, which prints the path. The sections below take the tests one kind at a time.
 
 ### Filtering by Name
+
+`-name` matches the file name against a shell-style pattern. Quote the pattern, so the shell passes `*.conf` to `find` instead of expanding it against the current directory first:
 
 ``` bash title="Name-Based Searches"
 find /etc -name "*.conf"            # (1)!
@@ -167,9 +164,11 @@ find / -name "authorized_keys" 2>/dev/null   # (4)!
 1. files ending in `.conf`.
 2. files starting with `nginx`.
 3. `-iname` is case-insensitive.
-4. find SSH auth keys anywhere.
+4. Every user's list of keys allowed to log in over SSH (run it with `sudo` to see them all).
 
 ### Filtering by Type
+
+`-type` restricts the results to one kind of filesystem entry:
 
 ``` bash title="Type-Based Searches"
 find /var/log -type f       # (1)!
@@ -183,19 +182,23 @@ find /usr/bin -type l       # (3)!
 
 ### Filtering by Size
 
+`-size` compares a file's size to a number with a unit, where `+` means "more than" and `-` means "less than":
+
 ``` bash title="Size-Based Searches"
-find / -type f -size +100M 2>/dev/null     # (1)!
-find /var -type f -size +10M 2>/dev/null   # (2)!
-find /tmp -type f -size -1k                # (3)!
+sudo find / -xdev -type f -size +100M      # (1)!
+sudo find /var -type f -size +10M          # (2)!
+find ~ -type f -size -1024c                # (3)!
 ```
 
-1. files larger than 100MB.
-2. files in `/var` larger than 10MB.
-3. files smaller than 1KB.
+1. Files larger than 100 MiB on the root filesystem. Without `-xdev` this would also match `/proc/kcore`, a virtual file that reports a size of many terabytes and occupies no disk at all.
+2. Files under `/var` larger than 10 MiB.
+3. Files in your home directory smaller than 1,024 bytes.
 
-Size units: `c` (bytes), `k` (kilobytes), `M` (megabytes), `G` (gigabytes). Prefix with `+` for "greater than", `-` for "less than".
+The units are `c` (bytes), `k` (kibibytes, 1,024 bytes), `M` (mebibytes) and `G` (gibibytes). One rule catches nearly everyone: `find` rounds each file's size *up* to a whole number of the unit before comparing. A 500-byte file counts as 1 `k`, so `-size -1k` ("less than 1 k") matches only empty files, and `-size -1M` does the same. For an exact "smaller than" test, give the size in bytes, as the third example does.
 
 ### Filtering by Age
+
+The age tests compare the time a file was last modified with the present:
 
 ``` bash title="Age-Based Searches"
 find /var/log -name "*.log" -mtime -7      # (1)!
@@ -204,93 +207,102 @@ find /etc -newer /etc/hosts                # (3)!
 find /var/log -name "*.log" -mmin -60      # (4)!
 ```
 
-1. modified in the last 7 days.
-2. not modified in 30+ days.
-3. modified more recently than `/etc/hosts`.
-4. modified in the last 60 minutes.
+1. Modified less than 7 days ago.
+2. Modified 31 or more days ago (see the rounding rule below).
+3. Modified more recently than `/etc/hosts` was.
+4. Modified less than 60 minutes ago.
 
-`-mtime` counts in days. `-mmin` counts in minutes. `+N` means "older than N", `-N` means "newer than N" (confusingly, but consistently).
+`-mtime` counts in whole days and `-mmin` in minutes; `-N` means "less than N ago" and `+N` "more than N ago". `-mtime` has a rounding rule of its own: it drops the fraction of a day before comparing, so a file modified 30.5 days ago counts as 30 and doesn't match `-mtime +30`. In practice, `+30` means "at least 31 days old".
 
 ### Filtering by Owner and Permissions
 
+Ownership and permission tests are the basis of most security audits:
+
 ``` bash title="Owner and Permission Searches"
-find /home -user jsmith             # (1)!
-find /var/www -group www-data       # (2)!
-find / -perm -4000 2>/dev/null      # (3)!
-find / -perm -002 2>/dev/null       # (4)!
+sudo find /home -user jsmith                     # (1)!
+sudo find /var/www -group webdev                 # (2)!
+sudo find / -xdev -type f -perm -4000            # (3)!
+sudo find / -xdev -type f -perm -0002            # (4)!
 ```
 
-1. files owned by jsmith.
-2. files owned by www-data group.
-3. SUID files (potential security concern).
-4. world-writable files.
+1. Files owned by the user `jsmith`.
+2. Files whose group is `webdev`.
+3. Files with the set-user-ID bit, which run with their *owner's* privileges whoever starts them (`passwd` and `sudo` are two). A short list of known system tools is normal; anything else deserves a look. [File Permissions](file_permissions.md) explains the bit.
+4. Regular files that any user on the system can write to. `-type f` matters here: symbolic links always show as writable by everyone, so without it they'd flood the results.
+
+`-perm -MODE` matches files that have *at least* those permission bits set, whatever else they have.
 
 ### Combining Filters
 
-Filters combine with implicit AND by default. Use `-o` for OR and `!` for NOT:
+Tests written side by side must all be true (AND). `-o` means OR, and `!` means NOT:
 
 ``` bash title="Combining Filters"
-find /var/log -type f -size +10M -mtime -7   # (1)!
+sudo find /var/log -type f -size +10M -mtime -7                 # (1)!
 
-find /etc -name "*.conf" -o -name "*.crt"   # (2)!
+find /etc -type f \( -name "*.conf" -o -name "*.crt" \)        # (2)!
 
-find /tmp -type f ! -user root   # (3)!
+find /tmp -type f ! -user root                                  # (3)!
 ```
 
-1. Files in `/var/log`, larger than 10MB, modified in the last week.
-2. Config files OR certificate files in `/etc`.
-3. Files in `/tmp` not owned by root.
+1. Files in `/var/log` larger than 10 MiB and modified in the last week.
+2. Configuration *or* certificate files in `/etc`. The escaped parentheses group the OR. AND binds more tightly than OR, so without them `-type f -name "*.conf" -o -name "*.crt"` means "regular `.conf` files, or anything named `*.crt`", including directories.
+3. Files in `/tmp` that aren't owned by root.
 
 ---
 
 ## Acting on Results: -exec and xargs
 
-Finding files is only half the job. Often you need to do something with them.
+Printing the matches is often only the first step; the next is to run a command on each of them. `find` can do that itself with `-exec`, or hand the list to another command with `xargs`.
 
 ### -exec: Run a Command on Each Result
 
+`-exec` runs a command for each match, with `{}` standing in for the file's path:
+
 ``` bash title="Using -exec"
-find /etc -name "*.conf" -exec cat {} \;    # (1)!
+find /etc/nginx -name "*.conf" -exec grep -H listen {} \;   # (1)!
 
-find /var/www -type f -exec ls -lh {} \;   # (2)!
-
-find /tmp -type f -mtime +30 -exec rm {} \;   # (3)!
+find /var/www -type f -exec ls -l {} \;                     # (2)!
 ```
 
-1. View every `.conf` file found. `{}` is replaced by the filename for each result; `\;` ends the `-exec` expression (the backslash escapes the semicolon from shell interpretation).
-2. Check permissions on found files.
-3. Delete files older than 30 days in `/tmp`.
+1. Search each `.conf` file for `listen` lines; `-H` prints the file name before each match. `\;` ends the command (the backslash stops the shell from treating `;` as its own command separator).
+2. Show the permissions and owner of each file.
 
-**Efficiency note:** `-exec command {} \;` runs the command once per file. For large result sets, use `+` instead — it passes all results at once:
+**Efficiency note:** ending with `\;` starts the command once per file. Ending with `+` instead passes as many paths as fit onto each command line, which is far faster on large result sets and handles any file name safely:
 
 ``` bash title="-exec with + (More Efficient)"
-find /etc -name "*.conf" -exec ls -lh {} +   # (1)!
+find /etc/nginx -name "*.conf" -exec grep -H listen {} +   # (1)!
 ```
 
-1. Runs `ls -lh file1 file2 file3 ...` as a single invocation.
+1. Runs `grep -H listen file1 file2 file3 ...` as few times as possible.
+
+### Deleting What You Found
+
+`find` has a built-in `-delete` action, and it's the most dangerous thing in this article. Always run the same command with `-print` first, read the list, and only then swap in `-delete`:
+
+``` bash title="⚠️ Caution (Modifies Files): Preview, Then Delete"
+find /var/log/myapp -name "*.log.gz" -mtime +30 -print    # (1)!
+find /var/log/myapp -name "*.log.gz" -mtime +30 -delete   # (2)!
+```
+
+1. ✅ Safe (Read-Only): the list of what would be deleted.
+2. The same tests, now deleting. Run it as the application's own user, or with `sudo` only if root owns the files.
+
+!!! danger "`-delete` must come last"
+    `find` evaluates its expression left to right, so `-delete` acts on everything that passed the tests *before* it. `find /var/log/myapp -delete -name "*.log.gz"` deletes `/var/log/myapp` itself and everything in it, and only then checks the names. Keep the tests first and `-delete` at the end, and copy the exact command you previewed.
 
 ### xargs: Pipe Results to Another Command
 
-`xargs` takes input from stdin and passes it as arguments to a command:
+`xargs` reads a list from its standard input and runs a command with the items as arguments, which lets any command that produces a list feed `find`'s results to another:
 
-``` bash title="Using xargs"
-find /etc -name "*.conf" | xargs grep "listen"   # (1)!
-
-find /var/log -name "*.log" -mtime +30 | xargs ls -lh   # (2)!
+``` bash title="Using xargs Safely"
+find ~/reports -type f -name "*.txt" -print0 | xargs -0 grep -l "invoice"   # (1)!
 ```
 
-1. searches all `.conf` files for "listen".
-2. list details of all old log files.
+1. Every `.txt` file under `~/reports` that contains `invoice`. `-print0` ends each path with a null byte, and `xargs -0` splits on null bytes.
 
-**Handling filenames with spaces:** The default behavior breaks on spaces. Use `-print0` and `xargs -0` for safety:
+Always pair `-print0` with `xargs -0`. A plain `find | xargs` splits its input on spaces, quotes and backslashes, so a file named `Q3 report.txt` arrives as two arguments, `Q3` and `report.txt`, and the command acts on the wrong files. Null bytes are the one character no file name can contain.
 
-``` bash title="Safe xargs with Spaces in Filenames"
-find /home -type f -name "*.txt" -print0 | xargs -0 grep "password"   # (1)!
-```
-
-1. `-print0` uses null bytes as delimiters instead of newlines; `xargs -0` reads that null-delimited input.
-
-This is a best practice in scripts. For interactive use, the simple pipe is usually fine.
+For most jobs, `-exec … {} +` does the same work with no pipe and no splitting problem. `xargs` earns its place when you need its extras, such as `-P` to run several commands in parallel.
 
 ---
 
@@ -303,53 +315,49 @@ This is a best practice in scripts. For interactive use, the simple pipe is usua
     ``` bash title="Hunting Config Files"
     # By service name (usually works)
     find /etc -name "*nginx*" -type f
-    find /etc -name "*postgresql*" -type f
 
-    # By extension
-    find /etc -name "*.conf" -type f | grep -i myapp
-    find /etc -name "*.yml" -o -name "*.yaml" | xargs grep -l "myapp" 2>/dev/null
+    # By extension, then by content
+    find /etc -type f -name "*.conf" | grep -i myapp
+    sudo find /etc -type f \( -name "*.yml" -o -name "*.yaml" \) -exec grep -l "myapp" {} +
 
     # Service unit files often point to the config
-    systemctl cat myapp.service | grep -i "config\|conf\|env"
+    systemctl cat myapp.service | grep -iE 'config|conf|env'
     ```
 
     **Pattern:** Start with the service name. If that fails, look for the config in the unit file — it usually references the path directly.
 
 === "Find Large Files Eating Disk"
 
-    Disk is full. Need to find what's consuming space fast.
+    The disk is full, and you need to know what's using the space.
 
     ``` bash title="Finding Large Files"
-    find / -type f -size +100M 2>/dev/null | xargs ls -lh | sort -k5 -hr   # (1)!
+    sudo find / -xdev -type f -size +100M -exec du -h {} + | sort -hr | head -20   # (1)!
 
-    find /var -type f -size +50M 2>/dev/null   # (2)!
-
-    find /var -type f -size +10M -mtime -1 2>/dev/null   # (3)!
+    sudo find /var -xdev -type f -size +10M -mtime -1    # (2)!
     ```
 
-    1. Files over 100MB anywhere on the filesystem.
-    2. In `/var` specifically (where most growth happens).
-    3. Recently modified large files (a growing problem).
+    1. The 20 largest files over 100 MiB on the root filesystem, biggest first. `du -h` prints each file's size in readable units, and `sort -hr` understands those units.
+    2. Large files under `/var` modified in the last day: the ones that are growing now.
 
-    **Pattern:** Combine `du -sh /var/* | sort -hr | head -10` (from the [Filesystem Hierarchy](filesystem_hierarchy.md) article) to find which directory is growing, then drill in with `find -size`.
+    **Pattern:** use `sudo du -xsh /var/* | sort -hr | head -10` (from [Filesystem Hierarchy](filesystem_hierarchy.md#quick-reference)) to find which directory is growing, then drill in with `find -size`.
 
 === "Find Recently Changed Files"
 
-    Something broke recently. You want to know what changed.
+    Something broke recently, and you want to know what changed.
 
     ``` bash title="Finding Recent Changes"
-    find /etc -type f -mtime -1   # (1)!
+    sudo find /etc -type f -mtime -1                       # (1)!
 
-    find /etc /var/lib /opt -type f -mmin -60 2>/dev/null   # (2)!
+    sudo find /etc /var/lib /opt -type f -mmin -60         # (2)!
 
-    find /etc -newer /etc/hosts -type f    # (3)!
+    sudo find /etc -type f -newer /etc/hosts               # (3)!
     ```
 
-    1. Files changed in the last 24 hours in `/etc`.
-    2. Files changed in the last hour across key dirs.
-    3. Files newer than a reference file (useful after incidents) — changed after `/etc/hosts` was last modified.
+    1. Files in `/etc` changed in the last 24 hours.
+    2. Files changed in the last hour across the directories where configuration and state live.
+    3. Files changed more recently than a reference file, here `/etc/hosts`.
 
-    **Pattern:** Set a reference point first — `touch /tmp/checkpoint` — then later run `find / -newer /tmp/checkpoint` to see everything that changed since.
+    **Pattern:** before a planned change, create your own reference point with `touch ~/before-change`. Afterwards, `sudo find / -xdev -type f -newer ~/before-change` lists everything modified since.
 
 === "Find Files by Owner"
 
@@ -365,7 +373,7 @@ This is a best practice in scripts. For interactive use, the simple pipe is usua
 
     1. All files owned by a specific user.
     2. Files with no valid owner (user was deleted).
-    3. Files owned by root in a directory that shouldn't have them.
+    3. Files owned by root inside users' home directories, where they're usually left behind by someone running a command with `sudo`.
 
 ---
 
@@ -390,13 +398,18 @@ This is a best practice in scripts. For interactive use, the simple pipe is usua
 | `-type d` | `-type d` | Directories only |
 | `-type l` | `-type l` | Symbolic links only |
 | `-size +N` | `-size +100M` | Larger than N |
-| `-size -N` | `-size -1k` | Smaller than N |
+| `-size -N` | `-size -1024c` | Smaller than N (sizes round up to the unit, so use bytes) |
 | `-mtime -N` | `-mtime -7` | Modified in last N days |
-| `-mtime +N` | `-mtime +30` | Not modified in N+ days |
+| `-mtime +N` | `-mtime +30` | Modified more than N whole days ago (31+ days) |
 | `-mmin -N` | `-mmin -60` | Modified in last N minutes |
 | `-user` | `-user jsmith` | Owned by user |
 | `-group` | `-group www-data` | Owned by group |
 | `-nouser` | `-nouser` | No valid owner (deleted user) |
+| `-perm -MODE` | `-perm -4000` | At least these permission bits set |
+| `\( … -o … \)` | `\( -name "*.yml" -o -name "*.yaml" \)` | Either test (group ORs in parentheses) |
+| `-xdev` | `find / -xdev …` | Stay on one filesystem |
+| `-exec … {} +` | `-exec grep -l x {} +` | Run a command on the matches, batched |
+| `-delete` | (last, after `-print` preview) | Delete the matches |
 | `2>/dev/null` | (end of command) | Suppress permission errors |
 
 ---
@@ -427,16 +440,12 @@ This is a best practice in scripts. For interactive use, the simple pipe is usua
 
     ??? tip "Solution"
         ``` bash title="Finding Large Files in /var"
-        find /var -type f -size +50M 2>/dev/null -exec ls -lh {} \; | sort -k5 -hr
+        sudo find /var -xdev -type f -size +50M -exec du -h {} + | sort -hr
         ```
 
-        Or with xargs (more efficient for large result sets):
+        `-exec du -h {} +` prints each file's size and path, in as few `du` runs as possible. `sort -h` understands sizes such as `120M` and `1.4G`, and `-r` puts the largest first.
 
-        ``` bash title="Using xargs for Large File Listing"
-        find /var -type f -size +50M 2>/dev/null | xargs ls -lh 2>/dev/null | sort -k5 -hr
-        ```
-
-        `-k5` sorts by the 5th field of `ls -lh` output, which is the file size. `-h` sorts human-readable sizes correctly. `-r` reverses to largest first.
+        A common alternative, `find … | xargs ls -lh`, has a trap: when `find` matches nothing, `xargs` still runs `ls` once with no arguments, and you get a listing of the current directory instead of an empty result. `-exec … +` never runs the command when there are no matches.
 
 ??? question "Exercise 3: Recent Changes Audit"
     Something changed in `/etc` in the last 24 hours and a service is now broken. Find all files modified recently so you know what to investigate.
@@ -452,39 +461,37 @@ This is a best practice in scripts. For interactive use, the simple pipe is usua
         find /etc -type f -mmin -60
         ```
 
-        Once you find the file, check what changed with `diff` or look at git history if the team uses version control for configs (many do in production environments).
+        Once you've found the file, compare it with a backup using `diff`, or with the last version in the configuration repository, if the team keeps one.
 
 ??? question "Exercise 4: Orphaned Files"
     A user `olddev` was removed from the system. Find all files they left behind under `/home`, `/var`, and `/opt`.
 
     ??? tip "Solution"
         ``` bash title="Finding Files by Deleted User"
-        find /home /var /opt -user olddev 2>/dev/null   # (1)!
+        sudo find /home /var /opt -nouser            # (1)!
 
-        find /home /var /opt -nouser 2>/dev/null   # (2)!
+        sudo find /home /var /opt -uid 1042          # (2)!
         ```
 
-        1. If the username still resolves (user in `/etc/passwd` but shell removed).
-        2. If the user was fully deleted, their files show a numeric UID.
+        1. Every file whose owner ID no longer belongs to any account.
+        2. The files of one particular former account, if you know its user ID (UID).
 
-        Files owned by a deleted user appear as a numeric UID in `ls -l` output (e.g., `1042` instead of `olddev`). `-nouser` catches these orphaned files.
+        Once the account is gone, `-user olddev` fails with `invalid user name or UID argument to -user: 'olddev'`, because there's no longer a name to look up. The files still record the old numeric UID, and `ls -l` shows that number (`1042`) where the name used to be. If a new account is later created with the same UID, it silently inherits all of them, which is why orphaned files are worth finding and reassigning or removing.
 
 ---
 
 ## Quick Recap
 
-- **`which`** — find a binary in `$PATH`; use `type -a` to find all versions
-- **`locate`** — fast name search against a pre-built database; may be stale, run `sudo updatedb` to refresh
-- **`find`** — live filesystem search; the right tool for scripts and precise searches
-- **`find` filters:** `-name`, `-type`, `-size`, `-mtime`, `-user`, `-group`, `-nouser`
-- **Acting on results:** `-exec command {} \;` for one-at-a-time, `-exec command {} +` for batch, `| xargs` for piping
-- **Silence permission errors** with `2>/dev/null` — you'll use this constantly
+- **`which`** — the first match on your `PATH`; `type -a` shows every match, in the order they'd run
+- **`locate`** — fast name search against a database rebuilt daily; may be stale, `sudo updatedb` refreshes it
+- **`find`** — a live walk of the directory tree; the right tool for scripts and precise searches
+- **`find` tests:** `-name`, `-type`, `-size` (rounds up: use bytes for "smaller than"), `-mtime` (whole days), `-user`, `-perm`, `-nouser`; group ORs in `\( \)`
+- **Acting on results:** `-exec command {} +` for batches, `-print0 | xargs -0` when you need `xargs`, and `-print` before `-delete`, every time
+- **`-xdev`** keeps a search off other filesystems and `/proc`; `2>/dev/null` hides permission errors
 
 ## What's Next?
 
-You can now find any file on the system. The next skill is knowing how to get help when you encounter a command you've never seen before.
-
-Head to **[Finding Help](finding_help.md)** to learn how to read man pages effectively, use `--help` flags, find information online, and extract what you need from documentation without reading every word.
+[Finding Help](finding_help.md) is next: reading man pages efficiently, `--help`, and getting answers about a command you've never seen before.
 
 ---
 
@@ -495,16 +502,14 @@ Head to **[Finding Help](finding_help.md)** to learn how to read man pages effec
 - `man find` — the complete `find` manual; extensive and worth reading
 - `man locate` — locate options and database management
 - `man xargs` — full xargs documentation, including parallel execution with `-P`
-- `man updatedb` — how the locate database is built and configured
+- `man updatedb` — how the `locate` database is built, and which paths it skips
 
 ### Deep Dives
 
 - [GNU findutils Manual](https://www.gnu.org/software/findutils/manual/find.html) — the authoritative `find` reference
-- [The Art of Command Line: Data Wrangling](https://github.com/jlevy/the-art-of-command-line#data-wrangling) — practical find and xargs patterns
-- [Brendan Gregg: Linux Performance](https://www.brendangregg.com/linuxperf.html) — includes disk analysis using find
+- [The Art of Command Line: Processing Files and Data](https://github.com/jlevy/the-art-of-command-line#processing-files-and-data) — practical `find`, `xargs` and text-processing patterns
 
 ### Official Documentation
 
-- [Red Hat: Finding Files](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/assembly_finding-files_configuring-basic-system-settings) — RHEL guide to find and locate
-- [The Linux Documentation Project](https://tldp.org/) — Linux HOWTOs and guides
+- [plocate](https://plocate.sesse.net/) — the `locate` implementation current distributions ship
 

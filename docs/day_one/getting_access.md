@@ -1,7 +1,7 @@
 ---
 date: "2026-02-03 21:52"
 title: "How to Access Linux: SSH and Local VM Setup"
-description: Set up your first Linux environment via SSH or a local VM. Step-by-step guidance to get safely connected and ready to start exploring your new system.
+description: Connect to a Linux server over SSH with a key or password, check the server's fingerprint, or build a practice server in a VM, WSL2, or the cloud.
 ---
 
 # Getting Access to Linux
@@ -9,10 +9,10 @@ description: Set up your first Linux environment via SSH or a local VM. Step-by-
 !!! tip "Part of Day One"
     This is the first practical article in the [Day One: Getting Started](overview.md) series. If you're new to Linux, start there for the full roadmap.
 
-Before you can explore Linux, you need access to a Linux environment. There are two main scenarios:
+Working on Linux starts with a terminal session on a Linux machine, and there are two common ways to get one:
 
-- **Scenario A:** Someone gave you SSH credentials to an existing server
-- **Scenario B:** You need to set up your own Linux environment for learning
+- **Scenario A:** someone gave you credentials for an existing server, and you connect to it over the network
+- **Scenario B:** you set up a Linux machine of your own to learn on
 
 Pick your scenario below, complete the setup, then meet us at the [validation checkpoint](#validation-checkpoint).
 
@@ -22,31 +22,47 @@ Pick your scenario below, complete the setup, then meet us at the [validation ch
 
     ## Connecting via SSH
 
-    Someone just handed you SSH credentials to a Linux server. Maybe it's an IP address scrawled on a sticky note, maybe it's in a Slack message, maybe it's buried in your onboarding docs. Let's get you connected.
-
-    SSH (Secure Shell) is how you connect to remote Linux servers. It's encrypted, it's standard, and once you've done it a few times, it becomes second nature.
+    Access to a server usually arrives as a hostname or IP address and a username, in an onboarding document, a ticket, or a chat message. You connect with SSH (Secure Shell), the standard way to open an encrypted terminal session on a remote Linux machine. Every command you type travels over that encrypted connection, and every line of output comes back the same way.
 
     ### What You'll Need
 
     Before you connect, make sure you have:
 
-    - **Hostname or IP address** — `192.168.1.100` or `server.example.com`
-    - **Username** — your account name on the server
-    - **Password** — your login password
+    - **Hostname or IP address**: for example `192.168.1.100` or `server.example.com`
+    - **Username**: your account name on the server
+    - **A credential**: either a password, or an SSH key that the server has been told to trust (see the next section)
+
+    ### Password or Key?
+
+    SSH can prove who you are in two ways, and which one you need is the server's choice, not yours. A password works the way it does everywhere else. A key pair is two files you generate on your own machine: the **private key** never leaves it, and the **public key** is copied to the server, into a file called `~/.ssh/authorized_keys` in your account. When you connect, your machine proves it holds the private key without ever sending it.
+
+    Production servers often turn password login off and accept only keys, because a key can't be guessed and isn't typed into anything that might capture it. If your team asked for "your public key", create a key pair on your own machine (this works the same in a Linux, macOS, or Windows terminal):
+
+    ``` bash title="⚠️ Caution (Creates Files): Create a Key Pair on Your Own Machine" linenums="1"
+    ssh-keygen -t ed25519     # (1)!
+    cat ~/.ssh/id_ed25519.pub # (2)!
+    ```
+
+    1. Creates two files in your `.ssh` directory: `id_ed25519` (the private key) and `id_ed25519.pub` (the public key). `ed25519` is the modern key type. When it asks for a passphrase, set one: the passphrase encrypts the private key on disk, so a stolen laptop doesn't hand over your server access.
+    2. Prints the public key, a single line beginning `ssh-ed25519`. That line is what you send to your team. Never send the file without `.pub`: the private key is the credential itself.
+
+    Once your public key is on the server, `ssh` uses the key automatically; you'll be asked for the passphrase, not a server password. The Dev Tools site's [SSH article](https://tools.bradpenney.io/efficiency/ssh_mastery/#setting-up-key-based-auth) goes further, into the key agent and a config file that saves typing.
 
     ### Choose Your Platform
 
+    The connection command is the same on every platform; only where you type it differs.
+
     === "Linux / macOS"
 
-        Good news: SSH comes pre-installed on every Linux distribution and macOS. Open your terminal and you're ready to go.
+        The SSH client comes pre-installed on macOS and on most Linux distributions. Open a terminal and connect:
 
-        ``` bash title="SSH Connection Command" linenums="1"
+        ``` bash title="✅ Safe: SSH Connection Command" linenums="1"
         ssh username@hostname
         ```
 
-        Real example:
+        With real values:
 
-        ``` bash title="Connecting to a Server" linenums="1"
+        ``` bash title="✅ Safe: Connecting to a Server" linenums="1"
         ssh jsmith@192.168.1.100
         # or
         ssh jsmith@staging.example.com
@@ -54,301 +70,267 @@ Pick your scenario below, complete the setup, then meet us at the [validation ch
 
         **What happens next:**
 
-        1. First time connecting? You'll see a fingerprint warning — type `yes`
-        2. Enter your password when prompted (nothing echoes to screen — that's normal)
-        3. You're in
-
-        !!! tip "Server Requires SSH Keys?"
-            If you're getting "Permission Denied (Publickey)" errors, see the Troubleshooting section below. SSH key setup will be covered in a future article.
+        1. On a first connection, SSH shows the server's fingerprint and asks whether to trust it. Check it before typing `yes` ([how to check](#first-connection-the-fingerprint-warning)).
+        2. Enter your password, or your key's passphrase, when prompted. Nothing appears on screen as you type; that's deliberate.
+        3. You're in when the prompt changes to something like `jsmith@staging:~$`.
 
     === "Windows"
 
-        Windows has a few options for SSH. Pick the one that matches your setup:
+        Windows has more than one SSH client. Pick the one that matches your setup:
 
         === "Windows Terminal (Recommended)"
 
-            Windows 10/11 includes OpenSSH by default. This is the easiest and most modern approach.
+            Current releases of Windows 10 and 11 include the OpenSSH client, the same one Linux and macOS use. Open Windows Terminal (or PowerShell) and use the same command:
 
-            Open Windows Terminal (or PowerShell) and use the same SSH commands:
-
-            ``` bash title="SSH from Windows Terminal" linenums="1"
+            ``` bash title="✅ Safe: SSH from Windows Terminal" linenums="1"
             ssh username@hostname
             ```
 
-            Real example:
-
-            ``` bash title="Connecting to a Server" linenums="1"
-            ssh jsmith@192.168.1.100
-            # or
-            ssh jsmith@staging.example.com
-            ```
-
-            **What happens next:**
-
-            1. First time connecting? You'll see a fingerprint warning — type `yes`
-            2. Enter your password when prompted (nothing echoes to screen — that's normal)
-            3. You're in
-
-            Same syntax and behavior as Linux/Mac.
+            The first-connection prompt, the silent password entry and the changed prompt all behave exactly as described in the **Linux / macOS** tab.
 
         === "PuTTY"
 
-            PuTTY has been the Windows SSH client for decades. It's GUI-based and still popular.
+            PuTTY is a graphical SSH client that was the usual choice on Windows before OpenSSH shipped with it. You'll still find it in older team documentation; for new setups, the built-in client in Windows Terminal does the same job from the command line.
 
-            **Download:** [PuTTY official site](https://www.putty.org/)
+            **Download:** only from the [official PuTTY site](https://www.chiark.greenend.org.uk/~sgtatham/putty/). Look-alike download sites exist, and an SSH client from the wrong source sees every password you type.
 
             **How to connect:**
 
             1. Open PuTTY
             2. Enter your hostname or IP address
-            3. Set port to 22 (or your custom port)
+            3. Leave the port at 22 unless your team gave you another
             4. Set connection type to "SSH"
             5. Click "Open"
-            6. Enter your username when prompted
-            7. Enter your password when prompted
+            6. Enter your username, then your password, when prompted
 
-            !!! tip "Server Requires SSH Keys?"
-                If you're getting "Permission Denied (Publickey)" errors, see the Troubleshooting section below. SSH key setup for PuTTY will be covered in a future article.
+            PuTTY stores keys in its own format (`.ppk`); its bundled PuTTYgen tool creates and converts them.
 
         === "WSL"
 
-            If you've installed Windows Subsystem for Linux, you've got full native SSH capabilities.
-
-            Just open your WSL terminal (Ubuntu, Debian, etc.) and follow the **Linux / macOS** tab instructions above.
-
-            This gives you the same experience as Linux users - SSH comes pre-installed and works identically.
+            Windows Subsystem for Linux (WSL) runs a real Linux environment inside Windows, so its terminal has the standard Linux SSH client. Open your WSL terminal and follow the **Linux / macOS** tab.
 
     ### First Connection - The Fingerprint Warning
 
-    The first time you connect to a server (regardless of platform), you'll see something scary:
+    The first time you connect to a server, on any platform, SSH has no way yet to tell whether the machine answering is the real one:
 
-    ```
+    ``` text title="The First-Connection Prompt" linenums="1"
     The authenticity of host '192.168.1.100 (192.168.1.100)' can't be established.
     ED25519 key fingerprint is SHA256:abc123def456...
     Are you sure you want to continue connecting (yes/no/[fingerprint])?
     ```
 
-    SSH is asking you to verify the server's identity before trusting it — same concept as certificate pinning. Type `yes` to accept and store the fingerprint. SSH won't ask again unless the server's key changes (key rotation, rebuild, or rarely a MITM attempt worth investigating).
+    Every SSH server has a **host key** that identifies it, and the fingerprint is a short summary of that key. Before typing `yes`, compare it with the fingerprint your team publishes for the server; an administrator can print it on the server with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. If the two match, type `yes`. SSH saves the key in `~/.ssh/known_hosts` and checks it silently on every later connection.
+
+    If nobody can give you a fingerprint, typing `yes` trusts whichever machine answered this first time. That practice is called trust on first use (TOFU). It's common, and it's weaker: an attacker positioned between you and the server on that first connection would go unnoticed. Asking for the fingerprint costs one message.
+
+    After that first connection, SSH only warns again if the server's key changes. That happens when a server is rebuilt or its keys are regenerated, and, rarely, when something is impersonating the server (a man-in-the-middle, or MITM, attack). The [Host Key Verification Failed](#troubleshooting-common-ssh-issues) entry below covers what to do.
 
     ### SSH with a Specific Port
 
-    Most SSH servers listen on port 22, but some use custom ports for security. If your server uses a different port:
+    SSH servers listen on port 22 by default. Some are moved to another port to cut down the automated login attempts that every internet-facing port 22 receives; that reduces noise in the logs but isn't a security control on its own. If your server uses a different port:
 
-    ``` bash title="SSH on Custom Port" linenums="1"
+    ``` bash title="✅ Safe: SSH on a Custom Port" linenums="1"
     ssh -p 2222 username@hostname  # (1)!
     ```
 
-    1. `-p` sets the port number. Standard SSH uses port 22, but some servers use a non-standard port to reduce automated scanning. Your team will tell you if a custom port is required.
+    1. `-p` sets the port number. Your team will tell you if a custom port is required.
 
     ### Troubleshooting Common SSH Issues
 
-    Running into connection problems? Expand the issue you're seeing:
+    Each error message below points at a different layer: the network, the SSH service, or your credential. Expand the one you're seeing:
 
     ??? question "Connection Refused"
-        **What it means:** SSH can't reach the server at all.
+        **What it means:** your machine reached the server's address, but nothing accepted a connection on the SSH port. The network path works; the problem is at the server end.
 
         **Possible causes:**
 
-        - Server might be down or unreachable
-        - Firewall blocking port 22
-        - Wrong IP address or hostname
-        - Not connected to VPN (if required)
+        - The SSH service isn't running on the server
+        - SSH listens on a different port (see [SSH with a Specific Port](#ssh-with-a-specific-port))
+        - A firewall is actively rejecting the connection
+        - The hostname points at a different machine than you think
 
-        **What to try:**
+        **What to try:** run the connection again with `-v` (verbose). SSH prints each step it takes, and the last lines show exactly where it stopped:
 
-        ``` bash title="Test Basic Connectivity" linenums="1"
-        ping hostname
-        # or
-        ping 192.168.1.100
+        ``` bash title="✅ Safe: See Where the Connection Stops" linenums="1"
+        ssh -v username@hostname
         ```
 
-        If ping fails, you have a network issue. Ask your team:
-
-        - Is the server running?
-        - Do I need VPN access?
-        - Is this the correct hostname/IP?
+        Bring that output to your team along with the hostname and port you used; it answers most of their questions before they ask them.
 
     ??? question "Connection Timeout"
-        **What it means:** SSH is trying to connect but getting no response.
+        **What it means:** your connection attempt got no answer at all, so something on the path is silently dropping it.
 
         **Possible causes:**
 
-        - Network issue - you might need to be on VPN
-        - Server is on a private network you don't have access to
-        - Firewall silently dropping packets
+        - You need to be on the company VPN (virtual private network) first
+        - The server is on a private network your machine can't reach
+        - A firewall is dropping packets without replying
 
         **What to try:**
 
-        - Check if you need to connect to VPN first
-        - Verify you're on the correct network
-        - Ask your team about network access requirements
+        - Connect to the VPN, if your team uses one, and retry
+        - Check you're on the network the server expects
+        - Ask your team which networks can reach the server
+
+        `ping hostname` is sometimes suggested here, but many networks block `ping`, so a failed ping doesn't prove the server is down.
 
     ??? question "Permission Denied (Publickey)"
-        **What it means:** Server requires SSH key authentication instead of password.
+        **What it means:** the server accepts only key-based login, and none of the keys your machine offered is in your account's `authorized_keys` file.
 
         **Why this happens:**
 
-        - Server is configured to only accept SSH keys (no password login)
         - Your public key hasn't been added to the server yet
+        - It was added to a different account than the username you connected with
+        - Your private key isn't in the default location, so `ssh` didn't find it to offer
 
-        **What to do:**
-
-        Contact your team - they'll either:
-
-        - Enable password authentication for your account, or
-        - Tell you their process for getting SSH access (ticket system, send public key to team lead, etc.)
-
-        **Note:** SSH key setup is covered in a future article. For now, work with your team to get initial access.
+        **What to do:** send your **public** key (the `.pub` line from [Password or Key?](#password-or-key)) through your team's access process, and confirm the username it was added for. `ssh -v` shows which keys your machine offered.
 
     ??? question "Host Key Verification Failed"
-        **What it means:** The server's fingerprint has changed since you last connected.
+        **What it means:** the server's host key is different from the one SSH saved the first time you connected, so SSH refuses to continue.
 
         **Why this happens:**
 
-        - Server was rebuilt or reinstalled
-        - Server's SSH keys were regenerated
-        - Someone is trying to intercept your connection (rare but possible)
+        - The server was rebuilt or reinstalled
+        - The server's SSH keys were regenerated
+        - Someone is intercepting your connection (rare, and the reason this check exists)
 
-        **What to try:**
+        **What to try:** first, confirm with your team that the server really was rebuilt or rekeyed, and get the new fingerprint. Don't work around this warning on a guess.
 
-        ⚠️ **First, verify with your team** that the server was recently rebuilt or changed. Don't ignore this warning!
+        Once confirmed, remove the old saved key:
 
-        If confirmed safe, remove the old fingerprint:
-
-        ``` bash title="Remove Old Fingerprint" linenums="1"
+        ``` bash title="⚠️ Caution (Modifies ~/.ssh/known_hosts): Remove an Old Host Key" linenums="1"
         ssh-keygen -R hostname  # (1)!
         # or
         ssh-keygen -R 192.168.1.100
         ```
 
-        1. `-R` removes the named host from `~/.ssh/known_hosts` — the file where SSH stores fingerprints it has previously accepted. Without clearing it, SSH will refuse the connection until the stale entry is gone.
+        1. `-R` removes that host's entry from `~/.ssh/known_hosts`, the file where SSH stores the host keys it has accepted. It touches only your own machine's record; nothing on the server changes.
 
-        Then try connecting again. You'll see the fingerprint warning (as if it's your first connection).
+        Then connect again. You'll get the first-connection prompt; compare the fingerprint with the new one your team gave you before typing `yes`.
 
 === "Scenario B: Set Up Your Own Environment"
 
     ## Setting Up Your Own Linux Environment
 
-    You want to learn Linux but don't have a server to practice on? No problem. Pick the setup that matches your situation:
+    A machine of your own is the best place to learn, because you can try anything without consequences for anyone else. Production Linux servers have no graphical desktop, so the most useful practice machine doesn't either: install a **server** edition and work at the command line from the start. Two server distributions cover the two families this site teaches:
+
+    - **Rocky Linux**: a free rebuild of Red Hat Enterprise Linux (RHEL), the family that includes Fedora and AlmaLinux
+    - **Ubuntu Server**: from the Debian family
+
+    Either one works for everything in Day One. If your company's servers run one of them, practice on that family. Pick the setup that matches your situation:
 
     === "VirtualBox/VMware (Recommended)"
 
-        **Best for:** The best learning experience - full Linux with snapshots
+        **Best for:** the closest match to a real server, with snapshots to undo mistakes
 
-        **Why this is recommended:** You get a complete Linux installation that you can break and restore in seconds. Perfect for learning.
+        **How it works:** Linux runs as a virtual machine (VM), a complete computer simulated by software on your existing Windows, Mac, or Linux machine
 
-        **How it works:** Linux runs in a virtual machine on your current OS (Windows, Mac, or Linux)
-
-        **Setup time:** 30-60 minutes
+        **Setup time:** 30–60 minutes
 
         **Get started:**
 
-        1. Download and install [VirtualBox (free)](https://www.virtualbox.org/)
-        2. Download [Ubuntu Desktop ISO](https://ubuntu.com/download/desktop)
-        3. Follow [Ubuntu's VM installation tutorial](https://ubuntu.com/tutorials/how-to-run-ubuntu-desktop-on-a-virtual-machine-using-virtualbox)
+        1. Install [VirtualBox](https://www.virtualbox.org/) (free) or the VMware product for your platform
+        2. Download a server image (an ISO file): [Rocky Linux](https://rockylinux.org/download) or [Ubuntu Server](https://ubuntu.com/download/server)
+        3. Create a VM from the image and follow the installer: the [Rocky Linux installation guide](https://docs.rockylinux.org/guides/installation/) walks through each screen
+        4. After installing, connect to the VM over SSH from your own terminal, exactly as in Scenario A. That's how you'll reach real servers, so it's worth practicing here
 
         | Pros | Cons |
         |------|------|
-        | **Snapshots!** Break something? Roll back in seconds | Requires decent hardware (4GB+ RAM) |
-        | Complete isolation from your main OS | Takes disk space (20GB+ for VM) |
-        | Works on Windows, Mac, or Linux | Slightly longer initial setup |
-        | Full Linux experience (desktop + terminal) | |
-        | Safe environment to experiment | |
+        | **Snapshots:** save the VM's state before a risky step, roll back in seconds | Needs 4 GB+ of RAM on your machine |
+        | Completely separate from your main operating system | Takes 20 GB+ of disk space |
+        | Works on Windows, Mac, or Linux | Longest initial setup of these options |
+        | Behaves like a real server, SSH included | |
 
         **Hardware requirements:**
 
-        - 4GB RAM minimum (8GB+ recommended)
-        - 25GB free disk space
-        - CPU with virtualization support (most modern CPUs)
+        - 4 GB of RAM minimum (8 GB+ recommended)
+        - 25 GB of free disk space
+        - A CPU with virtualization support (almost every CPU from the last decade)
 
     === "WSL2 (Windows Quick Start)"
 
-        **Best for:** Windows users who want Linux immediately
+        **Best for:** Windows users who want a Linux command line in minutes
 
-        **How it works:** Linux runs inside Windows - full Linux terminal, native speed
+        **How it works:** WSL2 runs a real Linux kernel inside Windows, with a full Linux terminal
 
-        **Setup time:** 5-10 minutes
+        **Setup time:** 5–10 minutes
 
-        **Get started:** [Microsoft's official WSL2 installation guide](https://learn.microsoft.com/en-us/windows/wsl/install)
+        **Get started:** follow [Microsoft's WSL installation guide](https://learn.microsoft.com/en-us/windows/wsl/install). `wsl --install` installs Ubuntu by default; `wsl --list --online` shows the other distributions available, which include members of the RHEL family.
 
         | Pros | Cons |
         |------|------|
-        | Fastest setup - one command | Windows 10/11 only |
-        | No separate VM needed | Not a complete server environment |
-        | Access Windows and Linux files seamlessly | No desktop environment (terminal only) |
-        | Perfect for development work | |
+        | Fastest setup: one command | Windows 10/11 only |
+        | No separate VM to manage | Doesn't behave exactly like a server (services and startup differ) |
+        | Windows and Linux files reachable from both sides | Terminal only |
+        | Good for development work | |
 
         **When to choose this:**
 
         - You're on Windows and want to start immediately
-        - You primarily need the Linux command line
-        - You don't need a full GUI desktop
+        - You mainly need the Linux command line
+        - You can accept that some server behaviors, such as how services start at boot, will differ from a real server
 
     === "Cloud Provider"
 
-        **Best for:** Real server experience, accessible from anywhere
+        **Best for:** a real server on the internet, reachable from anywhere
 
-        **How it works:** Cloud provider gives you a small Linux server for free (with limitations and time restrictions)
+        **How it works:** a cloud provider runs a small Linux server for you; many offer a free tier with limits on size and time
 
-        **Setup time:** 15-30 minutes
+        **Setup time:** 15–30 minutes
 
-        **Get started:** Most major cloud providers offer free tiers - search for "free tier" at your preferred provider. You'll create an account, launch an instance, and SSH to it.
+        **Get started:** create an account with a provider, launch a small instance running Rocky Linux or Ubuntu Server, and connect over SSH as in Scenario A. Cloud servers almost always use key-based login, so you'll create a key pair as part of setup.
 
         | Pros | Cons |
         |------|------|
-        | Real server environment | Requires credit card (even for free tier) |
-        | Access from anywhere | Watch for costs after free period |
-        | Learn cloud concepts | Requires internet connection |
-        | No hardware requirements | SSH access only (no desktop GUI) |
+        | A real server environment | Requires a credit card, even for the free tier |
+        | Reachable from anywhere | Costs start when the free period ends |
+        | Teaches cloud basics too | Needs an internet connection |
+        | No hardware requirements | Exposed to the internet from the moment it starts |
 
-        **Important:** Set up billing alerts immediately to avoid surprise charges when free period ends.
+        **Important:** set up billing alerts before launching anything, so the end of a free period doesn't arrive as a surprise charge.
 
     === "Physical Install"
 
-        **Best for:** People with a spare machine or ready to commit to dual-boot
+        **Best for:** a spare computer you can dedicate to Linux
 
-        **How it works:** Install Linux directly on hardware (dedicated machine or dual-boot)
+        **How it works:** Linux is installed directly on the hardware, either as the only operating system or beside an existing one (dual-boot)
 
-        **Setup time:** 1-2 hours
+        **Setup time:** 1–2 hours
 
-        **Get started:** [Ubuntu installation guide](https://ubuntu.com/tutorials/install-ubuntu-desktop)
+        **Get started:** the same server images and installation guide as the VM tab
 
         | Pros | Cons |
         |------|------|
-        | Full native performance | Dual-boot can be tricky (backup first!) |
-        | Complete Linux experience | No easy rollback if you break something |
-        | No virtualization overhead | Requires compatible hardware |
-        | Can repurpose old hardware | More commitment than other options |
+        | Full native performance | Dual-boot setups can go wrong: back up first |
+        | Real hardware to explore | No snapshots to roll back a mistake |
+        | Puts old hardware to use | Requires compatible hardware |
 
-        **Best use case:** You have an old laptop/desktop you can dedicate to Linux learning.
+        **Best use case:** an old laptop or desktop you can dedicate to learning.
 
         !!! tip "Have a Raspberry Pi?"
-            If you already own a Raspberry Pi, that's a great learning platform! Affordable (~$50-100), low power, and perfect for hands-on Linux learning.
+            A Raspberry Pi is a small, inexpensive, low-power computer that runs Linux well, which makes it a good learning machine if you already own one.
 
-            - [Raspberry Pi official documentation](https://www.raspberrypi.com/documentation/)
-            - Note: Pi uses ARM architecture, which differs from typical x86 servers — though ARM is increasingly common in enterprise environments (AWS Graviton, Ampere cloud instances), so skills learned here transfer directly to modern production work
-            - Great for projects beyond just learning Linux
+            - [Raspberry Pi documentation](https://www.raspberrypi.com/documentation/)
+            - A Pi uses the ARM processor architecture rather than the x86 found in most servers. Day-to-day commands are the same on both, and ARM servers are increasingly common in the cloud (AWS Graviton, for example).
 
     ### Why We Recommend VMs
 
-    Virtual machines (VirtualBox/VMware) offer the best learning experience because:
+    A virtual machine is the closest thing to a real server you can break without consequences:
 
-    - **Snapshots** - Take a snapshot before trying something risky, roll back if needed
-    - **Safe experimentation** - Break things without consequences
-    - **Full Linux** - Desktop + terminal, complete experience
-    - **Professional relevance** - Many professionals use VMs for testing
+    - **Snapshots:** take one before trying something risky, and roll back if it goes wrong
+    - **Safe experimentation:** nothing you do inside the VM affects your main machine
+    - **Server behavior:** services, startup and SSH work exactly as they do in production
+    - **Professional relevance:** engineers use VMs every day to test changes before they reach real servers
 
-    All options will get you to the same Linux command line. Pick what fits your situation.
+    Every option leads to the same Linux command line, though. Pick what fits your situation.
 
 ---
 
 ## Validation Checkpoint
 
-Regardless of which path you took (SSH into a server or set up your own environment), let's verify you're ready to continue.
+Whichever path you took, three read-only commands confirm the environment works:
 
-**Open your Linux terminal and run these commands:**
-
-``` bash title="Validation Test" linenums="1"
+``` bash title="✅ Safe: Validation Test" linenums="1"
 whoami
 # jsmith
 
@@ -356,59 +338,68 @@ pwd
 # /home/jsmith
 
 ls
-# Documents  Downloads  projects
+# projects
 ```
 
 **What these commands tell you:**
 
-- `whoami` - Confirms your username (here: `jsmith`). This is your identity on the system.
-- `pwd` - Shows your current location in the filesystem (here: your home directory `/home/jsmith`). You start here when you log in.
-- `ls` - Lists what's in your current directory. An empty result is fine - it just means your home directory is empty.
+- `whoami`: your username (here, `jsmith`), your identity on this system
+- `pwd`: your current location in the filesystem (here, your home directory, `/home/jsmith`), which is where every login starts
+- `ls`: what's in the current directory. An empty result is fine; it just means your home directory has nothing in it yet
 
-**If all three run without errors, you're in and the environment is functional.**
+**If all three run without errors, you're in and the environment works.**
 
 ---
 
 ## Practice Problems
 
-??? question "Problem 1: Check Your SSH Environment"
-    You're connected. Run the following and interpret what each tells you about the server:
+These two problems use only read-only commands, so they're safe on any server, including a production one.
 
-    ``` bash title="Environment Snapshot" linenums="1"
+??? question "Problem 1: Check Your SSH Environment"
+    You're connected. Run the following and interpret what each command tells you about the server:
+
+    ``` bash title="✅ Safe: Environment Snapshot" linenums="1"
     whoami && id && hostname && uptime
     ```
 
-    What's your privilege level? Are you in `sudo` or `wheel`? What's the server's load?
+    What's your privilege level? Are you in the `wheel` or `sudo` group? What's the server's load?
 
     ??? tip "Answer"
-        `whoami` gives your username. `id` shows all your group memberships — look for `sudo` or `wheel` to know if you have elevated privileges. `hostname` confirms which server you're on (critical on shared infrastructure). `uptime` shows how long the server has been running and the load average — you'll learn how to interpret load in the next article.
+        `whoami` gives your username. `id` lists every group you belong to. Membership of `wheel` (the RHEL family's administrators group) or `sudo` (Debian and Ubuntu's) means you can run commands as the administrator. `hostname` confirms which server you're on, which matters when several terminal windows are open to different machines. `uptime` shows how long the server has been running and its load average; the next article explains how to read the load.
 
 ??? question "Problem 2: Find Hidden SSH Configuration"
-    Run `ls -la ~` and look at what's in your home directory. Is there an `.ssh` directory? What's in it?
+    Run `ls -la ~` and look at what's in your home directory. Is there a `.ssh` directory? What's in it?
 
     ??? tip "Answer"
-        ``` bash title="Inspect SSH Directory" linenums="1"
+        ``` bash title="✅ Safe: Inspect the SSH Directory" linenums="1"
         ls -la ~
         ls -la ~/.ssh 2>/dev/null || echo "No .ssh directory yet"  # (1)!
         ```
 
-        1. `2>/dev/null` suppresses the error if `.ssh` doesn't exist yet. `||` runs the `echo` only when the preceding command fails — a standard shell pattern for providing a fallback when a path may not exist.
+        1. `2>/dev/null` hides the error if `.ssh` doesn't exist. `||` runs the `echo` only when the command before it fails, a common shell pattern for a fallback when a path may not exist.
 
-        If `.ssh` exists, it may contain `authorized_keys` (public keys allowed to log in as you), `known_hosts` (servers you've connected to), and `config` (connection shortcuts). If you're on a fresh account, it may be empty or absent — it gets created when you first use key-based auth.
+        On a server, `.ssh` may contain `authorized_keys` (the public keys allowed to log in as you) and `known_hosts` (the host keys of servers you've connected to from here). On your own machine it holds your key pair, `id_ed25519` and `id_ed25519.pub`, and possibly a `config` file of connection shortcuts. A fresh account may have no `.ssh` directory at all until a key or connection creates it.
+
+---
+
+## Quick Recap
+
+| Situation | What to do |
+|:----------|:-----------|
+| Connecting to a server | `ssh username@hostname`, with `-p` for a non-standard port |
+| Asked for your public key | `ssh-keygen -t ed25519` with a passphrase, then send the `.pub` line only |
+| First-connection prompt | Compare the fingerprint with your team's before typing `yes` |
+| Connection refused | The server answered but nothing listens on that port: check the port, and `ssh -v` |
+| Connection timeout | Nothing answered: check VPN and network access |
+| Permission denied (publickey) | Your public key isn't on the server for that username yet |
+| Host key verification failed | Confirm the rebuild with your team before `ssh-keygen -R` |
+| No server yet | A Rocky Linux or Ubuntu Server VM, reached over SSH from your own terminal |
+
+---
 
 ## What's Next?
 
-You're in. You've got a Linux terminal in front of you. Now what?
-
-Head to **[First 60 Seconds: Orientation](orientation.md)** to learn what to do immediately after logging in—checking who you are, what server you're on, and what resources are available.
-
-The next articles in Day One will also cover:
-
-- **[Understanding Your Permissions](permissions.md)** - Know what you're allowed to do on the server
-- **[Safe Exploration](safe_exploration.md)** - How to look around without breaking things
-- **[Reading Logs Like a Pro](reading_logs.md)** - Using `tail`, `grep`, and `journalctl` to understand what the system is telling you
-
-For now, try the Practice Problems above to build familiarity with your new Linux environment.
+With a terminal open on a Linux machine, the next step is [Orientation](orientation.md): the read-only checks for who you are, which server you're on, and what it's running.
 
 ---
 
@@ -416,16 +407,18 @@ For now, try the Practice Problems above to build familiarity with your new Linu
 
 ### Command References
 
-- `man ssh` - Complete SSH manual; covers all connection options and flags
-- `man ssh_config` - Configuration file format for persistent SSH connection settings
+- `man ssh`: every connection option and flag
+- `man ssh-keygen`: creating keys, printing fingerprints, and managing `known_hosts`
+- `man ssh_config`: the configuration file for saved connection settings
 
 ### Official Documentation
 
-- [OpenSSH official documentation](https://www.openssh.com/manual.html) - Comprehensive SSH reference
-- [SSH Academy](https://www.ssh.com/academy/ssh) - SSH concepts and best practices
+- [OpenSSH manual pages](https://www.openssh.com/manual.html): the reference for the SSH client and server
+- [Microsoft's WSL installation guide](https://learn.microsoft.com/en-us/windows/wsl/install): installing WSL and choosing a distribution
+- [Rocky Linux installation guide](https://docs.rockylinux.org/guides/installation/): installing a RHEL-family server step by step
 
 ### Related Articles
 
-- [Orientation](orientation.md) - What to do immediately after you've connected
-- [Understanding Your Permissions](permissions.md) - Know what you're allowed to do on the server
-
+- [The Dev Tools SSH article](https://tools.bradpenney.io/efficiency/ssh_mastery/): keys, the agent, `~/.ssh/config` and jump hosts on the Dev Tools site
+- [Orientation](orientation.md): what to do immediately after you've connected
+- [Understanding Your Permissions](permissions.md): what you're allowed to do on the server

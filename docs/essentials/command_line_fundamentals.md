@@ -1,7 +1,7 @@
 ---
 date: "2025-08-13 21:28"
-title: Command Line Fundamentals - Master the Linux Shell
-description: Master Linux command syntax, tab completion, history tricks, and command chaining — the fundamentals that separate Linux beginners from professionals.
+title: "Linux Command Line Fundamentals: Syntax, History, Chaining"
+description: "How a Linux command is put together, then the Bash features that save the most typing: tab completion, history search and expansion, line editing, and chaining."
 ---
 
 # Command Line Fundamentals
@@ -29,9 +29,9 @@ description: Master Linux command syntax, tab completion, history tricks, and co
 !!! tip "Prerequisites"
     Assumes basic CLI familiarity — you've opened a terminal, run commands before, and know what a path is.
 
-If you've worked with Windows CMD or PowerShell, you already understand the concept: type a command, get output. What's different on Linux isn't the concept — it's that the shell is far more capable, and the productivity gap between someone who knows the shell's built-in tools and someone who doesn't is enormous.
+Every command shell works the same way at heart: type a command, get output. On Linux the shell is usually Bash, and most of its value lies in features that sit around the commands themselves: completion that finishes names for you, a searchable history of everything you've run, and operators that join commands into small programs.
 
-This article closes that gap. The engineers who navigate Linux efficiently aren't faster typists — they've internalized about a dozen keyboard shortcuts and patterns that the shell gives you for free.
+Engineers who move quickly at a Linux prompt aren't faster typists; they lean on about a dozen of those features. This article starts with how a command line is put together, then covers the features in the order they pay off: completion, history, line editing, and chaining.
 
 ---
 
@@ -105,17 +105,17 @@ ls /etc /var    # (3)!
 
 ## Where You Might Have Seen This
 
-If you've used PowerShell, you already know tab completion. If you've used Docker CLI, kubectl, git, or the Python REPL, you've used tab completion there too — because it's built into the terminal and Bash, not the individual tools. Everything in this article applies across all of them.
+Tab completion in PowerShell is the same idea as in Bash: the shell, not the command, finishes names for you, and on Linux each tool can add its own completions (for `git` branches or `systemctl` service names) through a package called `bash-completion`.
 
-The history shortcuts (`Ctrl+R`, `!!`, `!$`) are Linux/macOS-specific patterns, but the concept — not retyping commands you've already run — is universal. PowerShell has `PSReadLine` for the same purpose. What Linux engineers have is a richer, keyboard-driven version that's been stable for decades.
+`Ctrl+R` history search works in PowerShell too, through its `PSReadLine` module; Bash adds history *expansion* (`!!`, `!$`), which reuses parts of earlier commands without retyping them.
 
-Command chaining (`&&`, `||`, `;`) maps directly to what you'd write in a batch file or PowerShell script with `-and`, `-or`, and sequencing. The Linux version is more concise and more composable.
+The chaining operators `&&` and `||` mean the same in a Windows `cmd.exe` batch file and in PowerShell 7 as in Bash: run the next command only if the previous one succeeded, or only if it failed.
 
 ---
 
 ## The Shell's Productivity Superpowers
 
-This is where the real gap between beginners and professionals lives. These features are built into Bash and work on any Linux system — no installation required.
+Four features do most of the work of saving keystrokes. All four are built into Bash on every Linux system, with nothing to install:
 
 <div class="grid cards" markdown>
 
@@ -123,70 +123,73 @@ This is where the real gap between beginners and professionals lives. These feat
 
     ---
 
-    **Why it matters:** Tab completion is the single biggest speed multiplier at the command line. It prevents typos, completes paths you can't remember, and shows you available options.
+    **Why it matters:** completion saves more typing than any other feature. It prevents typos, finishes paths you half remember, and shows what's available.
 
     ``` bash title="Tab Completion in Action"
     ls /var/log/ng<TAB>
     # expands to: ls /var/log/nginx/
 
-    systemctl restart post<TAB>
-    # expands to: systemctl restart postgresql
+    systemctl status ngi<TAB>
+    # expands to: systemctl status nginx.service
     ```
 
-    **Key insight:** If nothing happens when you press Tab, it means there's more than one match. Press Tab **twice** to see all completions.
+    **Key insight:** if nothing happens when you press Tab, there's either no match or more than one. Press Tab **twice** to list the possibilities.
 
     ``` bash title="Double Tab: See All Options"
     ls /etc/sys<TAB><TAB>
-    # sysconfiguration/   sysctl.conf    sysctl.d/
-    # → now you can type more to narrow it down
+    # sysconfig/          sysctl.d/           system-release
+    # sysctl.conf         systemd/            system-release-cpe
+    # → type more to narrow it down
     ```
+
+    That listing is from the RHEL family, where `/etc/sysconfig/` holds settings for many services. Debian and Ubuntu have no `sysconfig`; their equivalent files are in `/etc/default/`.
 
 -   :material-history: **History Search (Ctrl+R)**
 
     ---
 
-    **Why it matters:** Every engineer runs long, complex commands. `Ctrl+R` lets you find any command you've run before in seconds — without scrolling through history line by line.
+    **Why it matters:** the long commands are the ones worth not retyping. `Ctrl+R` finds any command you've run before from a few of its characters, without scrolling through history line by line.
 
     ``` bash title="Reverse History Search"
     # Press Ctrl+R, then start typing
-    (reverse-i-search)`docker': docker compose up -d --build
+    (reverse-i-search)`journal': journalctl -u nginx --since "1 hour ago" -p err
     # Press Ctrl+R again to cycle through older matches
     # Press Enter to run, or Right arrow to edit first
     ```
 
-    **Key insight:** Type just a few unique characters from the command you're looking for. `k8s`, `prod`, `deploy` — whatever's distinctive.
+    **Key insight:** type a few characters that only the command you want contains: a hostname, a service name, an unusual flag.
 
 -   :material-lightning-bolt: **History Expansion**
 
     ---
 
-    **Why it matters:** Often you want to re-run the last command slightly modified, or pass the last argument to a new command. History expansion does this in 2-3 keystrokes.
+    **Why it matters:** often you want to re-run the last command with a small change, or reuse one of its arguments. History expansion does that in two or three keystrokes.
 
     ``` bash title="History Expansion Shortcuts"
-    cat /etc/nginx/nginx.conf
+    cat /etc/sudoers
     sudo !!                          # (1)!
-    # → sudo cat /etc/nginx/nginx.conf
+    # → sudo cat /etc/sudoers
 
-    mkdir /opt/myapp/config
+    mkdir ~/myapp/config
     cd !$                            # (2)!
-    # → cd /opt/myapp/config
+    # → cd ~/myapp/config
 
-    diff /etc/hosts /etc/hosts.bak
-    cp !^                            # (3)!
-    # → cp /etc/hosts
+    diff ~/hosts.backup /etc/hosts
+    less !^                          # (3)!
+    # → less ~/hosts.backup
     ```
 
-    1. `!!` repeats the entire last command — here, re-running it with `sudo` prepended.
+    1. `!!` is the entire previous command, here run again with `sudo` in front.
     2. `!$` is the last argument of the previous command.
     3. `!^` is the first argument of the previous command.
 
-    **Key insight:** `sudo !!` is one of the most useful patterns in Linux — you run a command, realize you needed `sudo`, and just prepend it.
+    **Key insight:** `sudo !!` is the quickest fix for "Permission denied", and it runs the previous command as root the moment you press Enter. Bash prints the expanded command, but only as it runs it. Add `shopt -s histverify` to your `~/.bashrc` and Bash puts the expanded command back on the prompt for you to check, and press Enter again, first.
 
 -   :material-keyboard: **Cursor Shortcuts**
 
     ---
 
-    **Why it matters:** You've typed a long command and need to fix something in the middle. These shortcuts let you navigate and edit without reaching for the mouse.
+    **Why it matters:** fixing a mistake in the middle of a long command shouldn't mean retyping it. These shortcuts move and edit within the line from the keyboard:
 
     ``` bash title="Cursor Shortcuts"
     Ctrl+A    # (1)!
@@ -206,10 +209,10 @@ This is where the real gap between beginners and professionals lives. These feat
     4. Jump forward one word.
     5. Delete the word before the cursor.
     6. Delete from the cursor to the end of the line.
-    7. Delete the entire line.
+    7. Delete from the cursor back to the start of the line.
     8. Clear the screen (same as `clear`).
 
-    **Key insight:** `Ctrl+W` is especially useful — it deletes the last word, letting you fix a path or argument without retyping the whole command.
+    **Key insight:** `Ctrl+W` deletes back to the previous space, so it removes a whole path or argument in one keystroke. (On macOS terminals, the `Alt` shortcuts may need the Option key set to act as Meta in the terminal's settings.)
 
 </div>
 
@@ -217,7 +220,7 @@ This is where the real gap between beginners and professionals lives. These feat
 
 ## Navigating History Without Ctrl+R
 
-History search covers most cases, but knowing the other ways to work with history rounds out your toolkit.
+`Ctrl+R` covers most needs; the arrow keys, the numbered list and `grep` cover the rest:
 
 ``` bash title="History Navigation"
 ↑                       # (1)!
@@ -232,10 +235,9 @@ history                 # (3)!
 !1003                   # (4)!
 # → sudo systemctl restart nginx
 
-history | grep docker   # (5)!
-# 987  docker ps
-# 991  docker logs myapp
-# 995  docker compose up -d
+history | grep nginx    # (5)!
+# 1002  cat /etc/nginx/nginx.conf
+# 1003  sudo systemctl restart nginx
 ```
 
 1. Previous command — the arrow keys scroll through history one command at a time.
@@ -245,31 +247,36 @@ history | grep docker   # (5)!
 5. Search history for matching commands.
 
 ??? tip "Persist History Across Sessions"
-    By default, Bash only keeps a limited history and loses it between terminal sessions. Add these to your `~/.bashrc` to fix that:
+    Bash keeps each session's history in memory and writes it to `~/.bash_history` when the shell exits. Two things go wrong with that. With several sessions open at once, a command typed in one doesn't appear in another until both have exited. And a session that never exits cleanly, because the machine crashed or the shell was killed, loses whatever it hadn't written. The default shell setup on Fedora, RHEL, Debian and Ubuntu already turns on `histappend`, so sessions add to the file rather than overwrite it; these settings close the remaining gaps:
 
     ``` bash title="Better History Settings (~/.bashrc)"
-    export HISTSIZE=10000                     # (1)!
-    export HISTFILESIZE=20000                 # (2)!
-    export HISTCONTROL=ignoredups:erasedups   # (3)!
-    shopt -s histappend                       # (4)!
+    HISTSIZE=10000                                  # (1)!
+    HISTFILESIZE=20000                              # (2)!
+    HISTCONTROL=ignoreboth                          # (3)!
+    shopt -s histappend                             # (4)!
+    PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"  # (5)!
     ```
 
-    1. Keep 10,000 commands in memory.
-    2. Keep 20,000 commands on disk.
-    3. No duplicate entries.
-    4. Append instead of overwriting.
+    1. Keep 10,000 commands in memory (the defaults are 500 in Bash itself, 1,000 on most distributions).
+    2. Keep 20,000 commands in `~/.bash_history`.
+    3. Don't record a command identical to the one before it, or one typed with a leading space.
+    4. Add to the history file instead of overwriting it (already on by default in most distributions; harmless to repeat).
+    5. Write each command to the file as soon as it finishes, before the next prompt, keeping any `PROMPT_COMMAND` the distribution already set.
 
     After editing, run `source ~/.bashrc` to apply.
+
+    !!! danger "History records secrets"
+        Anything typed on a command line, including a password or token passed as an argument, is saved in `~/.bash_history`, and while the command runs, any user on the system can see it with `ps`. Don't put secrets on the command line: let the tool prompt for them, or read them from a file only you can read. A leading space keeps a command out of history (with `ignoreboth`), but it doesn't hide it from `ps`.
 
 ---
 
 ## Command Chaining
 
-Running commands one at a time is fine. Chaining them together is what you'll see in every real-world script and shell session.
+Chaining joins commands on one line so that each runs, or doesn't, depending on how the one before it ended. That depends on exit codes, so they come first.
 
 ### Exit Codes: The Glue of Chaining
 
-Every command exits with a numeric status code. `0` means success. Anything else means failure.
+Every command finishes with a numeric exit code: `0` means success, and anything else means failure:
 
 ``` bash title="Checking Exit Codes"
 ls /etc/nginx
@@ -290,26 +297,26 @@ You don't usually check `$?` directly in interactive sessions — but it's what 
     **Runs the second command regardless of whether the first succeeded.**
 
     ``` bash title="Semicolon: Sequential Execution"
-    apt update ; apt upgrade   # (1)!
+    date ; uptime   # (1)!
     ```
 
-    1. Runs `apt upgrade` even if `apt update` fails.
+    1. Prints the date, then the uptime; the second runs whatever happened to the first.
 
-    Use when the second command doesn't depend on the first.
+    Use it only when the second command doesn't depend on the first. When it does, a `;` is a bug waiting to happen: the second step runs on top of a failed first one.
 
 === "&& — Run Only on Success"
 
     **Runs the second command only if the first succeeded (exit code 0).**
 
     ``` bash title="AND: Conditional Execution"
-    mkdir /opt/myapp && cd /opt/myapp   # (1)!
-    git pull && ./deploy.sh             # (2)!
+    mkdir ~/myapp && cd ~/myapp                        # (1)!
+    sudo nginx -t && sudo systemctl reload nginx       # (2)!
     ```
 
-    1. Only `cd` if `mkdir` succeeded — protects you from cd-ing into a directory that doesn't exist.
-    2. Only deploy if the pull succeeded.
+    1. `cd` only if `mkdir` succeeded, so you never end up working in the wrong directory.
+    2. Reload nginx only if its new configuration passes the test; a broken configuration never reaches the running server.
 
-    This is the pattern you'll see most in production scripts. It's defensive — if something fails early, the rest doesn't run.
+    This is the pattern you'll see most in production scripts. It's defensive: if something fails early, the rest doesn't run.
 
 === "|| — Run Only on Failure"
 
@@ -330,12 +337,12 @@ You don't usually check `$?` directly in interactive sessions — but it's what 
 These operators compose naturally:
 
 ``` bash title="Combining Chains in Practice"
-mkdir /opt/myproject && cd /opt/myproject && git init                              # (1)!
-cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.bak && vim /etc/nginx/nginx.conf    # (2)!
+mkdir ~/myproject && cd ~/myproject && git init                                   # (1)!
+sudo cp -p /etc/nginx/nginx.conf ~/nginx.conf.bak && sudoedit /etc/nginx/nginx.conf  # (2)!
 ```
 
-1. Create a directory, move into it, and initialize a git repo — `&&` stops the chain if any step fails.
-2. Back up a config file, then edit it — the edit only runs if the backup succeeded.
+1. Create a directory, move into it, and start a Git repository; `&&` stops the chain at the first failure.
+2. Back up a config file, then edit it with `sudoedit`; the edit only starts if the backup succeeded. The [Day One safety guide](../day_one/safety_guide.md) explains why the backup goes in your home directory.
 
 !!! tip "Chain or Script?"
     If you find yourself writing the same chain more than twice, turn it into a shell script. But start with chains — they're fast to prototype and easy to reason about.
@@ -389,7 +396,7 @@ cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.bak && vim /etc/nginx/nginx.conf 
     # → sudo cat /etc/sudoers
     ```
 
-    **Pattern:** `sudo !!` is muscle memory for experienced engineers.
+    **Pattern:** `sudo !!` re-runs the refused command as root. Check what it expands to before relying on it (see `histverify` above).
 
 === "Long Command With a Typo"
 
@@ -402,9 +409,9 @@ cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.bak && vim /etc/nginx/nginx.conf 
     #              ^^^
     ```
 
-    1. You typed `/var/lgo/` by mistake. `Ctrl+A` jumps to the start of the line, `Alt+F` skips forward word by word, and `Ctrl+W` deletes `/var/lgo/` so you can retype `/var/log/`.
+    1. You typed `/var/lgo/` by mistake. `Ctrl+A` jumps to the start of the line, and `Alt+F` four times moves the cursor to just after `lgo` (Bash counts `tail`, `f`, `var` and `lgo` as words). `Ctrl+W` then deletes back to the previous space, removing `/var/lgo`, and you type `/var/log`.
 
-    **Pattern:** `Ctrl+A` to jump to start, `Alt+F` to hop over words, `Ctrl+W` to delete and retype the bad part.
+    **Pattern:** `Ctrl+A` to jump to the start, `Alt+F` to hop over words, `Ctrl+W` to delete back to a space and retype.
 
 ---
 
@@ -424,10 +431,10 @@ cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.bak && vim /etc/nginx/nginx.conf 
 | `Alt+F` | Jump forward one word |
 | `Ctrl+W` | Delete word before cursor |
 | `Ctrl+K` | Delete from cursor to end of line |
-| `Ctrl+U` | Delete entire line |
+| `Ctrl+U` | Delete from cursor to start of line |
 | `Ctrl+L` | Clear the screen |
 | `Ctrl+C` | Cancel current command |
-| `Ctrl+D` | Exit the shell (or send EOF) |
+| `Ctrl+D` | On an empty line: end of input, which exits the shell |
 
 ### History Expansion
 
@@ -437,7 +444,7 @@ cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.bak && vim /etc/nginx/nginx.conf 
 | `!$` | Last argument of previous command |
 | `!^` | First argument of previous command |
 | `!1003` | Run command #1003 from history |
-| `history \| grep X` | Search history for X |
+| <code>history &#124; grep X</code> | Search history for X |
 
 ### Chaining Operators
 
@@ -445,7 +452,7 @@ cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.bak && vim /etc/nginx/nginx.conf 
 |----------|----------|
 | `;` | Run second command regardless |
 | `&&` | Run second command only if first succeeded |
-| `\|\|` | Run second command only if first failed |
+| <code>&#124;&#124;</code> | Run second command only if first failed |
 
 ---
 
@@ -492,13 +499,13 @@ cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.bak && vim /etc/nginx/nginx.conf 
 ??? question "Exercise 3: Chaining Practice"
     Write a single chained command that:
 
-    1. Creates a directory `/tmp/testproject`
+    1. Creates a directory `~/testproject`
     2. Only if that succeeded, creates a file inside it called `README.md`
     3. Only if that succeeded, prints "Setup complete"
 
     ??? tip "Solution"
         ``` bash title="Chained Setup Command"
-        mkdir /tmp/testproject && touch /tmp/testproject/README.md && echo "Setup complete"
+        mkdir ~/testproject && touch ~/testproject/README.md && echo "Setup complete"
         ```
 
         The `&&` operator ensures each step only runs if the previous one succeeded. If `mkdir` fails (directory already exists), neither `touch` nor `echo` will run.
@@ -527,22 +534,19 @@ cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.bak && vim /etc/nginx/nginx.conf 
 
 ## Quick Recap
 
-The command line fundamentals every Linux professional owns cold:
+The fundamentals from this article:
 
 - **Command anatomy:** `COMMAND [OPTIONS] [ARGUMENTS]` — short options combine (`-lht`), long options self-document (`--human-readable`)
-- **Tab completion:** your #1 speed tool — one Tab to complete, two Tabs to see all options
+- **Tab completion:** one Tab to complete, two Tabs to list every possibility
 - **Ctrl+R:** find any previous command by typing a few characters
-- **History expansion:** `sudo !!` (repeat last command), `cd !$` (last argument), `!1003` (by number)
-- **Cursor shortcuts:** `Ctrl+A/E` to navigate, `Ctrl+W` to delete a word, `Ctrl+L` to clear
+- **History expansion:** `sudo !!` (repeat last command), `cd !$` (last argument), `!1003` (by number); `histverify` shows the expansion before it runs
+- **History hygiene:** `history -a` in `PROMPT_COMMAND` saves every command at once; never type secrets on a command line
+- **Cursor shortcuts:** `Ctrl+A/E` to navigate, `Ctrl+W` to delete back to a space, `Ctrl+L` to clear
 - **Chaining:** `;` (always), `&&` (on success), `||` (on failure) — the backbone of shell automation
 
 ## What's Next?
 
-You've got the fundamentals. Now you need to actually navigate the Linux filesystem — and that means understanding where everything lives.
-
-Head to **[Filesystem Hierarchy](filesystem_hierarchy.md)** to learn the structure every Linux system shares, why `/etc` is for configuration, why `/var` is for variable data, and where to look for logs, binaries, and application files.
-
-Once you understand the layout, **[Finding Files](finding_files.md)** will show you how to locate anything on a system quickly — whether it's a config file, a log, or a binary you're not sure where was installed.
+[Filesystem Hierarchy](filesystem_hierarchy.md) comes next: the directory layout every Linux system shares, and what belongs in `/etc`, `/var`, `/usr` and the rest.
 
 ---
 
@@ -551,17 +555,16 @@ Once you understand the layout, **[Finding Files](finding_files.md)** will show 
 ### Command References
 
 - `man bash` — the complete Bash reference manual (long, but comprehensive)
-- `man history` — the history command in detail
+- `help history` — the `history` builtin (Bash's own commands are documented with `help`, not `man`)
 - `bash --version` — which version of Bash you're running
 
 ### Deep Dives
 
 - [Bash Guide for Beginners](https://tldp.org/LDP/Bash-Beginners-Guide/html/) — The Linux Documentation Project's thorough Bash guide
-- [The Art of Command Line](https://github.com/jlevy/the-art-of-command-line) — battle-tested command line tips from experienced engineers
-- [Bash Hackers Wiki](https://wiki.bash-hackers.org/) — detailed reference for shell scripting and interactive Bash
+- [The Art of Command Line](https://github.com/jlevy/the-art-of-command-line) — a long, community-maintained collection of command line tips
+- [Bash Hackers Wiki (archive)](https://bash-hackers.gabe565.com/) — a detailed reference for Bash scripting and interactive use; the original site is offline, and this is a community-hosted copy
 
 ### Official Documentation
 
-- [GNU Bash Manual](https://www.gnu.org/software/bash/manual/) — the authoritative Bash reference
-- [Red Hat Bash Reference](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/assembly_using-bash_configuring-basic-system-settings) — RHEL-specific shell configuration guide
+- [GNU Bash Manual](https://www.gnu.org/software/bash/manual/) — the authoritative Bash reference, including the history and line-editing chapters
 

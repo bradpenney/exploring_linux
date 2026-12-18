@@ -1,21 +1,24 @@
 ---
 date: "2026-02-03 21:52"
 title: Day One - Linux for Developers
-description: Linux survival guide for developers — SSH, orientation, permissions, logs, documentation, and production safety rules. Get effective without becoming a sysadmin.
+description: "Linux for developers: connect over SSH, orient yourself on a server, read permissions and logs, find documentation, and follow the production safety rules."
 ---
 
 # Day One: Linux for Developers
 
-Your code runs in production — on servers, in containers, in Kubernetes clusters. Every pod
-runs on a Linux node. Every CI/CD runner is Linux underneath. The OS you're learning isn't
-a prerequisite for the real work — it *is* the environment the real work lives in.
+Production software runs on Linux: on servers, inside containers, and on the machines
+that make up a Kubernetes cluster. The build machines that test and package code (the
+runners behind CI/CD, continuous integration and continuous delivery) are usually Linux
+too. Sooner or later, debugging an application means opening a terminal on one of them.
 
-Day One closes the gap between "I use it" and "I can work in it." No hand-holding, no
-sysadmin deep-dives. Just what you need to be effective.
+Day One covers what a developer needs on that first visit: getting connected, finding
+your bearings, and reading what the system is telling you, all without changing anything.
+Administering the machine is a separate job, and it starts in
+[Essentials](../essentials/overview.md).
 
 ## What You'll Be Able to Do
 
-By the end of Day One, you'll handle these situations without hesitation:
+Each article answers one situation a developer meets on a server:
 
 | Situation | Skill |
 |:----------|:------|
@@ -29,41 +32,46 @@ By the end of Day One, you'll handle these situations without hesitation:
 
 === ":material-server-network: You have server credentials"
 
-    Someone gave you an IP address, a username, and either a password or an SSH key.
-    Maybe it's a CI/CD server, a staging environment, or a production system.
+    You have an IP address or hostname, a username, and either a password or an SSH key.
+    The server might run your builds, host a staging environment, or be in production.
 
-    Start with **[Getting Access](getting_access.md)** — we'll get you connected and
-    oriented on a system you've never seen before.
+    Start with **[Getting Access](getting_access.md)**: it gets you connected, and shows
+    how to check you've reached the right machine.
 
 === ":material-laptop: You're setting up your own environment"
 
-    You want to learn and experiment without risk to anything real. WSL2 on Windows,
-    a VM in VirtualBox, or a cloud instance you control.
+    You want to learn and experiment without risk to anything real: a virtual machine
+    (VM) on your own computer, WSL2 (Windows Subsystem for Linux) on Windows, or a small
+    cloud server you control.
 
-    Still start with **[Getting Access](getting_access.md)** — it covers local setup
+    Start with **[Getting Access](getting_access.md)** here too: it compares the setup
     options and gets you to a working Linux terminal either way.
 
 ## The Articles
 
-Work through these in order:
+The articles build on each other, so read them in order:
 
-1. **[Getting Access](getting_access.md)** — Connect via SSH or set up a local Linux environment
-2. **[Orientation](orientation.md)** — Where am I? What is this server? Who am I?
-3. **[Understanding Permissions](permissions.md)** — What can I do here, and what's off-limits?
-4. **[Safe Exploration](safe_exploration.md)** — How to look around without touching anything risky
-5. **[Reading Logs](reading_logs.md)** — `tail`, `journalctl`, and `grep` for debugging your application
-6. **[Finding Documentation](finding_docs.md)** — man pages, README files, git history, and what the server tells you about itself
-7. **[The "Don't Do This" Guide](safety_guide.md)** — Production safety rules that will keep you out of trouble
+1. **[Getting Access](getting_access.md)**: connect over SSH, or set up a Linux machine of your own
+2. **[Orientation](orientation.md)**: who you are, which server this is, and what it's running
+3. **[Understanding Permissions](permissions.md)**: what you can do here, and what's off-limits
+4. **[Safe Exploration](safe_exploration.md)**: how to look around without changing anything
+5. **[Reading Logs](reading_logs.md)**: `tail`, `journalctl` and `grep` for debugging your application
+6. **[Finding Documentation](finding_docs.md)**: man pages, README files, Git history, and what the server says about itself
+7. **[The "Don't Do This" Guide](safety_guide.md)**: the commands and habits that cause production incidents
 
 ## One Rule for Production Systems
 
-You won't break anything by reading. Checking logs, listing processes, looking at files —
-these are all safe. The line is **writing**: modifying files, restarting services,
-changing configuration. Stay read-only until you understand a system.
+Reading doesn't change a system. Checking logs, listing processes and looking at files
+are all safe. The line is **writing**: modifying files, restarting services, changing
+configuration. Stay read-only until you understand a system, and until someone who owns
+it has agreed to the change.
 
-When in doubt, ask. Every experienced engineer on your team has made mistakes on production
-systems. They'd rather answer a question than clean up an incident.
+When in doubt, ask. Engineers who run production systems would much rather answer a
+question than clean up an incident.
 
 ---
 
-Ready? Start with **[Getting Access](getting_access.md)**.
+## What's Next
+
+Start with [Getting Access](getting_access.md), which gets you a terminal on a Linux
+machine, whether that's a server you've been given or one you build to practice on.

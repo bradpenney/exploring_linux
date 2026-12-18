@@ -6,11 +6,12 @@ description: "A six-article bash scripting series for IT professionals. From you
 
 # Bash Scripting
 
-The command line becomes powerful when you stop typing the same sequences and start writing scripts that run them for you. This series takes you from your first executable file to scripts with variables, arguments, logic, loops, and reusable functions — the complete foundation for Bash automation.
+Any sequence of commands typed more than a few times is worth saving as a script, so it runs the same way every time. This series goes from a first executable file to scripts with variables, arguments, decisions, loops and reusable functions: the foundation of Bash automation.
 
 !!! tip "Before you start"
-    You should be comfortable with [Pipes and Redirection](pipes_and_redirection.md) before working through this series — scripts use pipeline concepts constantly.
+    You should be comfortable with [Pipes and Redirection](pipes_and_redirection.md) before working through this series, because scripts use pipelines and exit codes constantly.
 
+The six articles build in order:
 
 <div class="grid cards two-col" markdown>
 
@@ -24,7 +25,7 @@ The command line becomes powerful when you stop typing the same sequences and st
 
     ---
 
-    Why quoting bugs are the #1 source of Bash failures — and the rules that prevent them.
+    How Bash splits and expands unquoted variables, the bugs that causes, and the quoting rules that prevent them.
 
 -   :material-numeric-3-circle: **[Arguments and Exit Codes](bash_arguments.md)**
 
@@ -42,13 +43,19 @@ The command line becomes powerful when you stop typing the same sequences and st
 
     ---
 
-    `for` and `while` — how to iterate over files, arrays, and command output without the bugs that come from getting it wrong.
+    `for` and `while`: iterating over files, lists and command output, including the safe way to read a file line by line.
 
 -   :material-numeric-6-circle: **[Functions](bash_functions.md)**
 
     ---
 
-    Define, scope, and reuse logic — the `local` variable rule, returning values, and the `main "$@"` pattern that keeps large scripts readable.
+    Define, scope, and reuse logic: the `local` variable rule, returning values, and the `main "$@"` pattern that keeps large scripts readable.
 
 </div>
+
+---
+
+## What's Next
+
+Start with [Your First Bash Script](bash_first_script.md): the shebang line, making a file executable, and where scripts should live.
 

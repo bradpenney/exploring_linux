@@ -167,7 +167,7 @@ You'll see both in existing scripts:
 | Word splitting on variables | ❌ No — safer | ✅ Yes — requires careful quoting |
 | Pattern matching with `==` | ✅ Glob patterns | ❌ No |
 | Regex with `=~` | ✅ Yes | ❌ No |
-| `&&` and `\|\|` inside the test | ✅ Yes | ❌ No |
+| `&&` and <code>&#124;&#124;</code> inside the test | ✅ Yes | ❌ No |
 | Portability | Bash only | POSIX sh compatible |
 
 Use `[[ ]]` in Bash scripts. Use `[ ]` only when you need POSIX sh portability (scripts starting with `#!/bin/sh`).

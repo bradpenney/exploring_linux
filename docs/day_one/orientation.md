@@ -1,7 +1,7 @@
 ---
 date: "2025-11-21 16:34"
 title: First 60 Seconds - Linux Server Orientation
-description: Just logged in? Learn what the prompt tells you, how to identify the server you're on, and which safe read-only commands reveal everything you need to know.
+description: Your first minute on a Linux server - who you are, which machine this is, how healthy it is, and who else is logged in - using only read-only commands.
 ---
 
 # First 60 Seconds: Orientation
@@ -9,34 +9,34 @@ description: Just logged in? Learn what the prompt tells you, how to identify th
 !!! tip "Part of Day One"
     This is the second article in the [Day One: Getting Started](overview.md) series. If you just got Linux access, start with [Getting Access](getting_access.md) first.
 
-You're in. The SSH connection worked, and now you're staring at a blinking cursor on some Linux server. Maybe it looks like this:
+The SSH connection worked, and a prompt is waiting on an unfamiliar Linux server:
 
-```
+``` text title="A Typical Prompt"
 [jsmith@prod-web-01 ~]$
 ```
 
-Or maybe it's more cryptic. Either way, you're probably wondering: *Where am I? What is this server? What do I do now?*
+That's the default prompt on the Red Hat Enterprise Linux (RHEL) family. Debian and Ubuntu show the same three facts in a different order, `jsmith@prod-web-01:~$`: your username, the server's short name, and the directory you're in (`~` means your home directory). The prompt already answers part of the first question; a handful of read-only commands answer the rest.
 
-**Let's orient ourselves.**
-
-These first 60 seconds are about understanding your environment before you start poking around. Think of it like walking into a new office — you want to know where the exits are before you start moving furniture.
+The first minute on a server is for learning where you are before you touch anything, the way you'd find the exits in a new building before rearranging the furniture.
 
 ---
 
 ## The Orientation Workflow
 
-Here's your path from login to confident exploration:
+Four questions cover what you need to know, and each one has a short group of commands that only read information:
 
 <figure markdown>
 ![Four questions to answer in your first minutes on a new server, all with read-only commands. 1, who am I: whoami and id show your user and groups. 2, what is this box: hostname and cat /etc/os-release show its name and distribution. 3, how healthy is it: free -h, df -h / and uptime show memory, disk and load. 4, who else is here: w shows other sessions and what they are running.](../images/orientation/four_questions.svg){ width="900" }
 <figcaption>Four questions, four groups of read-only commands. Nothing here changes the server.</figcaption>
 </figure>
 
-Each step answers a critical question. Let's explore what you need to check.
+The cards below take the questions one at a time, with what each command's output means.
 
 ---
 
 ## What You Need to Check
+
+Each card says why the question matters, then shows the commands and how to read their output:
 
 <div class="grid cards" markdown>
 
@@ -44,69 +44,70 @@ Each step answers a critical question. Let's explore what you need to check.
 
     ---
 
-    **Why it matters:** You need to know your privilege level before exploring. Do you have `sudo` access?
+    **Why it matters:** Your privilege level decides what a mistake could damage. Can you run commands as the administrator with `sudo`?
 
-    ``` bash title="Check Who You Are" linenums="1"
+    ``` bash title="✅ Safe: Check Who You Are" linenums="1"
     whoami
     # jsmith
 
     id
-    # uid=1001(jsmith) gid=1001(jsmith) groups=1001(jsmith),27(sudo)
+    # uid=1001(jsmith) gid=1001(jsmith) groups=1001(jsmith),10(wheel)
     ```
 
-    **Key insight:** If you see `sudo` or `wheel` in your groups, you have elevated privileges. That's significant power—use it carefully.
+    **Key insight:** `wheel` is the administrators group on the RHEL family; Debian and Ubuntu call the same group `sudo`. Membership of either means you can run any command as root, the all-powerful administrator account, so treat every `sudo` as a production change.
 
 -   :material-server: **Server Identity**
 
     ---
 
-    **Why it matters:** Know what server you're on before making any changes. Production? Staging? Dev?
+    **Why it matters:** The same command is harmless on a test machine and an incident on production. Know which one this is.
 
-    ``` bash title="What Server Is This?" linenums="1"
+    ``` bash title="✅ Safe: What Server Is This?" linenums="1"
     hostname
     # prod-web-01
 
-    cat /etc/os-release | grep -E "^NAME=|^VERSION="  # (1)!
+    grep -E '^(NAME|VERSION)=' /etc/os-release  # (1)!
     # NAME="Red Hat Enterprise Linux"
-    # VERSION="8.6 (Ootpa)"
+    # VERSION="9.4 (Plow)"
     ```
 
-    1. `-E` enables extended regex. `^NAME=` matches lines that start with `NAME=` (the `^` anchors to the line start), and `|` is OR. Without `^`, you'd also match `PRETTY_NAME=` and `VERSION_ID=`, cluttering the output.
+    1. `/etc/os-release` describes the installed distribution on every modern Linux. `grep` prints only the lines that match a pattern: `^` means "at the start of the line", and `(NAME|VERSION)` means either word, so you get exactly those two lines and not `PRETTY_NAME=` or `VERSION_ID=`. On Ubuntu the same command prints `NAME="Ubuntu"` and a version such as `"24.04.1 LTS (Noble Numbat)"`.
 
-    **Key insight:** Hostnames reveal purpose: `prod-web-01` = production, `staging-db` = staging database. Know before you act.
+    **Key insight:** Where a team names servers by role, the hostname tells you a lot: `prod-web-01` is a production web server, `staging-db` a staging database. Where names don't help, ask before you act.
 
 -   :material-memory: **Resource Check**
 
     ---
 
-    **Why it matters:** Don't run heavy operations on a struggling server. Check capacity before acting.
+    **Why it matters:** A server that is already short of memory, disk or CPU is the wrong place to start anything heavy.
 
-    ``` bash title="System Health Snapshot" linenums="1"
-    free -h
-    # Available: 10Gi (check this number!)
-
-    df -h /
-    # Use%: 45% (under 90% is good)
-
-    uptime
-    # load average: 0.15, 0.10, 0.08 (compare to CPU count)
+    ``` bash title="✅ Safe: System Health Snapshot" linenums="1"
+    free -h      # (1)!
+    df -h /      # (2)!
+    uptime       # (3)!
+    nproc        # (4)!
     ```
 
-    **Key insight:** Low available memory (<10%) or high disk usage (>90%) means proceed carefully. High load (>2× CPU cores) means the server is busy.
+    1. Memory. Read the `available` column: how much memory new work could use. Linux fills otherwise idle memory with cached file data, so `free` looks small on a healthy server; `available` counts the cache it can give back.
+    2. Disk space on the root filesystem, `/`. The `Use%` column is the one to watch.
+    3. How long the server has been up, and its load average over the last 1, 5 and 15 minutes.
+    4. The number of CPU cores, which is what the load average is compared against.
+
+    **Key insight:** Load average counts the tasks running or waiting to run (on Linux, including tasks waiting on disk). A load at or below the core count means the server is keeping up; one well above it means work is queuing. Combined with available memory under about a tenth of the total, or a disk over 90% full, it means proceed carefully. The next section's scenarios show real output.
 
 -   :material-account-multiple: **Who Else Is Here?**
 
     ---
 
-    **Why it matters:** If someone else is actively working, coordinate before making changes.
+    **Why it matters:** If someone else is working on this server right now, a change you make could collide with theirs.
 
-    ``` bash title="Check Other Users" linenums="1"
+    ``` bash title="✅ Safe: Check Other Users" linenums="1"
     w   # (1)!
     ```
 
-    1. Shows who's logged in and what they're doing.
+    1. Lists each logged-in session: the user, when they logged in, how long they've been idle, and the command they're running.
 
-    **Key insight:** See someone with `IDLE` time of 0-5 minutes? They're actively working. Coordinate changes with them.
+    **Key insight:** An `IDLE` time of a few minutes or less means that person is actively working. Talk to them before changing anything.
 
 </div>
 
@@ -120,9 +121,9 @@ Different situations call for different orientation checks. Pick your scenario:
 
     **Goal:** Get your bearings immediately after connecting.
 
-    You just need to know: Who am I, where am I, what server is this, and is it healthy?
+    Four commands answer who you are, where you are, which server this is, and whether it's busy:
 
-    ``` bash title="Quick Orientation (30 seconds)" linenums="1"
+    ``` bash title="✅ Safe: Quick Orientation (30 seconds)" linenums="1"
     whoami              # (1)!
     # jsmith
 
@@ -139,14 +140,14 @@ Different situations call for different orientation checks. Pick your scenario:
     1. Your username.
     2. Where am I in the filesystem?
     3. Server name.
-    4. Is it healthy?
+    4. How long it's been up, and how busy it is.
 
     **What you learned:**
 
     - You're logged in as `jsmith`
     - You're in your home directory (`/home/jsmith`)
     - This is the `prod-web-01` server
-    - It's been running 47 days with low load (healthy)
+    - It's been running 47 days, and a load of 0.15 is light for any server with at least one core
 
     !!! tip "Understanding Your Location"
         When you log in, you start in your **home directory**:
@@ -157,15 +158,15 @@ Different situations call for different orientation checks. Pick your scenario:
 
         The `~` symbol is shorthand for your home directory. You'll see it in prompts like `[jsmith@server ~]$`.
 
-    **Next step:** If load looks good and it's the right server, you're safe to explore.
+    **Next step:** if it's the right server and the load is light, carry on exploring with read-only commands.
 
 === "Before Making Changes"
 
     **Goal:** Safety check before modifying files, restarting services, or running commands.
 
-    Before you change anything, verify three things: correct server, no high load, no active users.
+    Before you change anything, verify three things: the right server, a load it can handle, and nobody else actively working:
 
-    ``` bash title="Pre-Change Safety Check" linenums="1"
+    ``` bash title="✅ Safe: Pre-Change Safety Check" linenums="1"
     hostname            # (1)!
     # prod-web-01       ✓ Correct server
 
@@ -174,7 +175,7 @@ Different situations call for different orientation checks. Pick your scenario:
     # admin    pts/1    09:45   4:30m   -bash    ← Someone idle (safe)
 
     uptime              # (3)!
-    # load average: 0.15, 0.10, 0.08    ← Low load (safe to proceed)
+    # load average: 0.15, 0.10, 0.08    ← Light load
     ```
 
     1. Confirm correct server.
@@ -184,16 +185,16 @@ Different situations call for different orientation checks. Pick your scenario:
     **Decision time:**
 
     - ✅ **Proceed:** Load is low, other users are idle, correct server
-    - ⚠️ **Wait:** Load is high (>2× CPU cores)—find out why first
-    - ⚠️ **Coordinate:** Other user has low idle time—ask before changing things
+    - ⚠️ **Wait:** load is well above the core count (from `nproc`): find out why first
+    - ⚠️ **Coordinate:** another user has a short idle time: ask before changing things
 
 === "Manager Asked About Resources"
 
     **Goal:** Report on server capacity and utilization.
 
-    Your manager or team lead wants to know if the server has capacity for new workloads.
+    A capacity question ("can this server take another service?") is answered with the same read-only commands, read more carefully:
 
-    ``` bash title="Resource Report Commands" linenums="1"
+    ``` bash title="✅ Safe: Resource Report Commands" linenums="1"
     # CPU capacity
     nproc
     # 4                  ← 4 CPU cores available
@@ -204,43 +205,44 @@ Different situations call for different orientation checks. Pick your scenario:
     # Mem:           15Gi       4.2Gi       8.1Gi        10Gi    ← 10Gi available for new work
 
     # Disk space
-    df -h | grep -vE "tmpfs|devtmpfs"  # (1)!
-    # /dev/sda1       100G   45G   55G  45% /              ← 55GB free (55%)
-    # /dev/sdb1       500G  320G  180G  64% /data          ← 180GB free (36%)
+    df -h -x tmpfs -x devtmpfs  # (1)!
+    # Filesystem      Size  Used Avail Use% Mounted on
+    # /dev/sda1       100G   45G   55G  45% /              ← 55G free
+    # /dev/sdb1       500G  320G  180G  64% /data          ← 180G free
 
     # Current load
     uptime
-    # load average: 0.15, 0.10, 0.08    ← Very light load (0.15 on 4 cores = 3.75% utilization)
+    # load average: 0.15, 0.10, 0.08    ← Very light for 4 cores
 
     # OS and kernel version
-    cat /etc/os-release | grep -E "^NAME=|^VERSION="
+    grep -E '^(NAME|VERSION)=' /etc/os-release
     # NAME="Red Hat Enterprise Linux"
-    # VERSION="8.6 (Ootpa)"
+    # VERSION="9.4 (Plow)"
 
     uname -r
-    # 5.14.0-284.11.1.el9_2.x86_64      ← Kernel version
+    # 5.14.0-427.13.1.el9_4.x86_64      ← Kernel version (el9_4 = RHEL 9.4)
     ```
 
-    1. `-v` inverts the match — shows lines that do NOT match. `-E` enables extended regex for the `|` OR operator. Together: skip `tmpfs` and `devtmpfs`, which are virtual memory filesystems, not real disks.
+    1. `-x` excludes a filesystem type. `tmpfs` and `devtmpfs` live in memory rather than on a disk, so they'd only clutter a disk-capacity report.
 
     **What to report:**
 
-    - **CPU:** 4 cores, currently at ~4% utilization (load 0.15)
-    - **Memory:** 15GB total, 10GB available for new processes
-    - **Disk:** Root filesystem 55% free (55GB), data volume 36% free (180GB)
-    - **OS:** Red Hat Enterprise Linux 8.6, kernel 5.14.0
+    - **CPU:** 4 cores, with a load of 0.15, so almost idle
+    - **Memory:** 15 GiB total, 10 GiB available for new processes
+    - **Disk:** 55 GB free on the root filesystem, 180 GB free on `/data`
+    - **OS:** Red Hat Enterprise Linux 9.4, kernel 5.14.0
     - **Assessment:** Server has significant capacity for additional workloads
 
 === "Something Seems Wrong"
 
     **Goal:** Diagnose why the server feels slow or unresponsive.
 
-    The server is sluggish or commands are taking forever. Check what's happening.
+    When a server is sluggish, the same commands show which resource is short:
 
     ``` bash title="Health Diagnostics" linenums="1"
     # Check system load
     uptime
-    # load average: 8.45, 7.23, 6.12    ← High load! (on 4 cores = 2× capacity)
+    # load average: 8.45, 7.23, 6.12    ← High: about twice the 4 cores, and climbing
 
     # Check memory pressure
     free -h
@@ -258,14 +260,14 @@ Different situations call for different orientation checks. Pick your scenario:
 
     **Red flags:**
 
-    - ⚠️ **High load (>2× CPU cores):** Something is consuming CPU heavily
-    - ⚠️ **Low available memory (<10%):** System is memory-constrained
-    - 🚨 **Disk >90% full:** Critical—things will start failing soon
+    - ⚠️ **Load well above the core count:** more work than the server can run at once; something is consuming CPU or waiting on disk
+    - ⚠️ **Available memory under about a tenth of the total:** the server is short of memory
+    - 🚨 **Disk over 90% full:** applications start failing when it reaches 100%, often without a clear error
 
     **What to do:**
 
-    - Don't make changes yet—you could make it worse
-    - If load is the issue, `top` (already in the commands above) sorts processes by CPU at the top of the list — the culprit is usually the first entry. `htop` is a friendlier alternative if installed
+    - Don't make changes yet; a fix attempted on a struggling server can make it worse
+    - If load is the issue, `top` (already in the commands above) lists the busiest processes first, so the cause is usually near the top. `htop` is a friendlier alternative if it's installed
     - Document what you found (screenshot or copy the output)
     - Escalate to your team: "Server XYZ has [high load / low memory / full disk], top process is [name]"
     - Let experienced team members decide whether to intervene
@@ -274,7 +276,7 @@ Different situations call for different orientation checks. Pick your scenario:
 
 ## Quick Reference Checklist
 
-Here's your first-60-seconds checklist:
+The same checks as a table, for the next server you log into:
 
 | Question | Command | What You Learn |
 |----------|---------|----------------|
@@ -292,16 +294,17 @@ Here's your first-60-seconds checklist:
 
 ## What NOT to Do Yet
 
-You've oriented yourself. You know what server you're on, what resources it has, and who else is around.
-
-**Resist the urge to:**
+Orientation tells you what server you're on, what resources it has, and who else is around. It doesn't yet tell you how the system is meant to work, so for now avoid:
 
 - Start editing config files
 - Restart any services
 - Delete anything
 - Run scripts you don't understand
 
-You're still in reconnaissance mode. Keep exploring safely — head to **[Safe Exploration](safe_exploration.md)** to learn how to look around without breaking things.
+Everything up to this point has been read-only, and the next two articles keep it that way: first what you're permitted to do, then how to look further without changing anything.
+
+!!! tip "Make It a Habit"
+    Run these orientation commands every time you log into a server. They take under a minute and prevent the most common Day One mistake: running the right command on the wrong machine.
 
 ---
 
@@ -328,7 +331,7 @@ You're still in reconnaissance mode. Keep exploring safely — head to **[Safe E
         df -h
         ```
 
-        **Tip:** Create a shell alias or script to run these commands automatically on login.
+        These are the commands from the cards above. Once they're familiar, a short script that runs them saves typing on each new server.
 
 ??? question "Problem 2: Interpret Load Average"
     A server shows: `load average: 8.45, 7.23, 6.12`
@@ -343,9 +346,9 @@ You're still in reconnaissance mode. Keep exploring safely — head to **[Safe E
     **Hint:** Compare the load to the number of cores.
 
     ??? tip "Answer"
-        **Getting busy / Critical**
+        **Critical, and getting worse.**
 
-        With 4 cores, a comfortable load is around 4.0. At 8.45, the server is handling twice its comfortable capacity. You should investigate what's consuming resources using `top` or `htop`.
+        A load of 4.0 on 4 cores means every core is busy with nothing waiting. At 8.45, about as many tasks again are queued behind them. The three numbers are the 1-, 5- and 15-minute averages, and 8.45 > 7.23 > 6.12 means the load is still rising. Investigate with `top` or `htop` and tell the team.
 
 ---
 
@@ -362,12 +365,7 @@ Your first 60 seconds should answer:
 
 ## What's Next?
 
-Now that you know where you are and what you're working with, it's time to understand what you're actually allowed to do on this server. Head to **[Understanding Your Permissions](permissions.md)** to learn about your access level and how to use `sudo` safely.
-
-Once you've worked through **[Safe Exploration](safe_exploration.md)**, continue to **[Reading Logs Like a Pro](reading_logs.md)** to learn how to diagnose problems on production systems.
-
-!!! tip "Make It a Habit"
-    Run these orientation commands every time you log into a new server. It takes 30 seconds and prevents a lot of confusion later.
+Next, [Understanding Your Permissions](permissions.md) explains what your account is allowed to do on this server, and how to use `sudo` safely when you need it.
 
 ---
 
@@ -384,7 +382,7 @@ Once you've worked through **[Safe Exploration](safe_exploration.md)**, continue
 
 ### Deep Dives
 
-- [Understanding Linux Load Averages](https://www.brendangregg.com/blog/2017-08-08/linux-load-averages.html) - Comprehensive explanation of load metrics
+- [Linux Load Averages: Solving the Mystery](https://www.brendangregg.com/blog/2017-08-08/linux-load-averages.html) - Why Linux counts tasks waiting on disk in the load average
 - [Brendan Gregg's Linux Performance](https://www.brendangregg.com/linuxperf.html) - Performance analysis tools and methodology
 
 ### Official Documentation
