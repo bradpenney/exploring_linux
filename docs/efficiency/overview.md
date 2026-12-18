@@ -1,14 +1,14 @@
 ---
 date: "2026-07-30 12:00"
 title: "Linux Efficiency: Namespaces, cgroups & Process Isolation"
-description: "What actually isolates and limits a Linux process — namespaces, cgroups, capabilities, and the memory management that decides what gets killed when RAM runs out."
+description: "The kernel mechanisms that isolate and limit a Linux process: namespaces, cgroups, capabilities, and the memory management that decides what is killed when RAM runs out."
 ---
 
 # Efficiency
 
-Essentials got you fluent with the command line, permissions, and Bash. Efficiency goes underneath the commands, into the kernel mechanisms that make Linux processes behave the way they do — the same primitives that quietly run every container on every cluster.
+Efficiency goes underneath the commands from [Essentials](../essentials/overview.md), into the kernel mechanisms that decide what a process can see, how much it can use, and what it's allowed to do. Containers are built from these same mechanisms, so they explain both how a Podman or Kubernetes container is isolated and how to diagnose one that misbehaves.
 
-Five categories planned; System is live first.
+The published part of Efficiency is the System group:
 
 <div class="grid cards" markdown>
 
@@ -16,31 +16,7 @@ Five categories planned; System is live first.
 
     ---
 
-    Namespaces and cgroups (the kernel isolation and limiting primitives behind every container), Linux capabilities (splitting root into ~40 distinct privileges), and what actually happens when the OOM killer takes a process out.
-
--   :material-console: **The Command Line** *(coming soon)*
-
-    ---
-
-    Shell shortcuts and command history — the muscle memory that separates fluent from functional.
-
--   :material-account-lock: **Users & Access** *(coming soon)*
-
-    ---
-
-    Deeper access control beyond the Essentials permission model.
-
--   :material-filter: **Text & Pipelines** *(coming soon)*
-
-    ---
-
-    `sed` and stream editing — transforming text, not just filtering it.
-
--   :material-file-code: **Bash Scripting** *(coming soon)*
-
-    ---
-
-    Safe scripts, `getopts`, trap/cleanup handlers, logging patterns, and parsing command output reliably.
+    [Namespaces and cgroups](namespaces_cgroups.md), the mechanisms that isolate a process and limit its resources; [Linux capabilities](capabilities.md), which split root's power into 41 separate privileges on current kernels; and [swap and the OOM killer](memory_swap_oom.md), what happens when memory runs out.
 
 </div>
 
@@ -48,6 +24,4 @@ Five categories planned; System is live first.
 
 ## What's Next
 
-Start with **[Namespaces and cgroups](namespaces_cgroups.md)** — the two kernel mechanisms everything else in System builds on.
-
-After Efficiency, the **Mastery** track goes further into storage, LVM, network file shares, system tuning, and containers with Podman. *(Coming soon)*
+Start with [Namespaces and cgroups](namespaces_cgroups.md): the other two articles build on it.

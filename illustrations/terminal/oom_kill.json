@@ -1,0 +1,6 @@
+[
+ {"cmd": "sudo dmesg -T | grep -i \"killed process\""},
+ {"pause": 0.3},
+ {"output": "[Fri Jul 24 03:12:07 2026] Out of memory: Killed process 18422 (java) total-vm:4812336kB, anon-rss:3980112kB, file-rss:2048kB, shmem-rss:0kB, UID:1001 pgtables:8124kB oom_score_adj:0\n"},
+ {"pause": 2.5}
+]
