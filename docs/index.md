@@ -80,12 +80,7 @@ A Deep Dive follows one topic from its first article to its last without leaving
 
 ## Part of the BradPenney.io Network
 
-This site is part of a family of progressive technical learning resources:
-
-- [Exploring Containers](https://containers.bradpenney.io) — namespaces and cgroups one layer up, packaged as a container
-- [Exploring Kubernetes](https://k8s.bradpenney.io) — the orchestrator that runs on a fleet of Linux hosts
-- [Exploring Python](https://python.bradpenney.io) — automating the systems this site teaches you to administer
-- [Exploring C](https://c.bradpenney.io) — the language the Linux kernel itself is written in
+--8<-- "snippets/network.md"
 
 ## Subscribe by RSS
 
