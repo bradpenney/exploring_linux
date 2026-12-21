@@ -23,7 +23,7 @@ description: "What the kernel uses to decide what a process can see and how much
 
         [Start the deep dive →](namespaces_cgroups.md)
 
-    -   :material-chip: __How Modern Software Really Runs on a CPU__ — step 8 of 17
+    -   :material-chip: __How Modern Software Really Runs on a CPU__ — step 8 of 16
 
         ---
 

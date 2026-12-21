@@ -23,7 +23,7 @@ description: "Search text with grep: the flags that matter, basic and extended r
 
         [Start the deep dive →](pipes_and_redirection.md)
 
-    -   :material-console: __Debugging With Nothing But a Terminal__ — step 4 of 20
+    -   :material-console: __Debugging With Nothing But a Terminal__ — step 4 of 19
 
         ---
 

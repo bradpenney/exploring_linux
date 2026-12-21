@@ -15,7 +15,7 @@ description: "Linux process management with ps, top and kill: reading process st
 
     <div class="grid cards" markdown>
 
-    -   :material-chip: __How Modern Software Really Runs on a CPU__ — step 7 of 17
+    -   :material-chip: __How Modern Software Really Runs on a CPU__ — step 7 of 16
 
         ---
 

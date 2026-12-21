@@ -23,7 +23,7 @@ description: "How Linux handles running out of memory: page cache, swap and vm.s
 
         [Start the deep dive →](namespaces_cgroups.md)
 
-    -   :material-chip: __How Modern Software Really Runs on a CPU__ — step 9 of 17
+    -   :material-chip: __How Modern Software Really Runs on a CPU__ — step 9 of 16
 
         ---
 

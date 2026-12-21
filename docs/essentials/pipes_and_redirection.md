@@ -23,7 +23,7 @@ description: "Connect Linux commands with pipes, send output and errors to files
 
         [Start the deep dive →](pipes_and_redirection.md)
 
-    -   :material-console: __Debugging With Nothing But a Terminal__ — step 3 of 20
+    -   :material-console: __Debugging With Nothing But a Terminal__ — step 3 of 19
 
         ---
 

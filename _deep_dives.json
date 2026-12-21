@@ -1,0 +1,105 @@
+[
+  {
+    "slug": "bash-scripting",
+    "title": "Bash Scripting",
+    "icon": ":material-script-text:",
+    "steps": [
+      {
+        "title": "Your First Bash Script",
+        "path": "essentials/bash_first_script.md"
+      },
+      {
+        "title": "Variables and Quoting",
+        "path": "essentials/bash_variables.md"
+      },
+      {
+        "title": "Arguments and Exit Codes",
+        "path": "essentials/bash_arguments.md"
+      },
+      {
+        "title": "Conditionals",
+        "path": "essentials/bash_conditionals.md"
+      },
+      {
+        "title": "Loops",
+        "path": "essentials/bash_loops.md"
+      },
+      {
+        "title": "Functions",
+        "path": "essentials/bash_functions.md"
+      }
+    ]
+  },
+  {
+    "slug": "system-isolation",
+    "title": "System Isolation",
+    "icon": ":material-layers-triple:",
+    "steps": [
+      {
+        "title": "Namespaces and cgroups: How Linux Isolates a Process",
+        "path": "efficiency/namespaces_cgroups.md"
+      },
+      {
+        "title": "Linux Capabilities: Breaking Up Root",
+        "path": "efficiency/capabilities.md"
+      },
+      {
+        "title": "Swap and the OOM Killer",
+        "path": "efficiency/memory_swap_oom.md"
+      }
+    ]
+  },
+  {
+    "slug": "text-pipelines",
+    "title": "Text & Pipelines",
+    "icon": ":material-pipe:",
+    "steps": [
+      {
+        "title": "Pipes and Redirection",
+        "path": "essentials/pipes_and_redirection.md"
+      },
+      {
+        "title": "grep",
+        "path": "essentials/grep.md"
+      }
+    ]
+  },
+  {
+    "slug": "the-command-line",
+    "title": "The Command Line",
+    "icon": ":material-console-line:",
+    "steps": [
+      {
+        "title": "Command Line Fundamentals",
+        "path": "essentials/command_line_fundamentals.md"
+      },
+      {
+        "title": "Filesystem Hierarchy",
+        "path": "essentials/filesystem_hierarchy.md"
+      },
+      {
+        "title": "Finding Files",
+        "path": "essentials/finding_files.md"
+      },
+      {
+        "title": "Finding Help",
+        "path": "essentials/finding_help.md"
+      }
+    ]
+  },
+  {
+    "slug": "users-access",
+    "title": "Users & Access",
+    "icon": ":material-account-key:",
+    "steps": [
+      {
+        "title": "File Permissions",
+        "path": "essentials/file_permissions.md"
+      },
+      {
+        "title": "Users and Groups",
+        "path": "essentials/users_and_groups.md"
+      }
+    ]
+  }
+]
