@@ -1,0 +1,236 @@
+{
+    "version": "https://jsonfeed.org/version/1.1",
+    "title": "Exploring Enterprise Linux",
+    "home_page_url": "https://linux.bradpenney.io/",
+    "feed_url": "https://linux.bradpenney.io/feed_json_created.json",
+    "description": "Enterprise Linux for developers and early-career professionals \u2014 from first SSH login to production system administration.",
+    "icon": "https://linux.bradpenney.io/images/exploring_linux.png",
+    "authors": [
+        {
+            "name": "Brad Penney"
+        }
+    ],
+    "language": "en",
+    "items": [
+        {
+            "id": "https://linux.bradpenney.io/efficiency/overview/",
+            "url": "https://linux.bradpenney.io/efficiency/overview/",
+            "title": "Overview",
+            "content_html": "The kernel mechanisms that isolate and limit a Linux process: namespaces, cgroups, capabilities, and the memory management that decides what is killed when RAM runs out.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-07-30T12:00:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/efficiency/memory_swap_oom/",
+            "url": "https://linux.bradpenney.io/efficiency/memory_swap_oom/",
+            "title": "Swap and the OOM Killer",
+            "content_html": "How Linux handles running out of memory: page cache, swap and vm.swappiness, how the OOM killer picks its victim, systemd-oomd, and finding a kill in the logs.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-07-26T10:15:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/efficiency/capabilities/",
+            "url": "https://linux.bradpenney.io/efficiency/capabilities/",
+            "title": "Linux Capabilities: Breaking Up Root",
+            "content_html": "Root is 41 separate privileges on current kernels. Linux capabilities grant one without the rest: the basis of least-privilege services and rootless containers.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-07-14T09:30:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/efficiency/namespaces_cgroups/",
+            "url": "https://linux.bradpenney.io/efficiency/namespaces_cgroups/",
+            "title": "Namespaces and cgroups: How Linux Isolates a Process",
+            "content_html": "What the kernel uses to decide what a process can see and how much it can consume \u2014 namespaces for visibility, cgroups for limits, the primitives behind every container.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-07-14T09:00:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/bash_arguments/",
+            "url": "https://linux.bradpenney.io/essentials/bash_arguments/",
+            "title": "Arguments and Exit Codes",
+            "content_html": "Bash script arguments and exit codes: positional parameters, $@ and $#, validating input, forwarding arguments with shift, and exit codes that callers can act on.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-06-03T21:58:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/bash_conditionals/",
+            "url": "https://linux.bradpenney.io/essentials/bash_conditionals/",
+            "title": "Conditionals",
+            "content_html": "Bash conditionals: if, elif and else, the [[ ]] test for files, strings and numbers, using any command as a condition, and guard clauses that stop a script early.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-06-03T21:58:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/bash_first_script/",
+            "url": "https://linux.bradpenney.io/essentials/bash_first_script/",
+            "title": "Your First Bash Script",
+            "content_html": "Write and run a first Bash script: what the shebang line does and which one to use, making a script executable, checking it with ShellCheck, and where to install it.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-06-03T21:58:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/bash_functions/",
+            "url": "https://linux.bradpenney.io/essentials/bash_functions/",
+            "title": "Functions",
+            "content_html": "Bash functions: defining and calling them, local variables, returning results through exit codes and output, the main function pattern, and sourcing shared libraries.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-06-03T21:58:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/bash_loops/",
+            "url": "https://linux.bradpenney.io/essentials/bash_loops/",
+            "title": "Loops",
+            "content_html": "Bash loops: for over arrays, files and ranges, while read for files and command output, break and continue, and patterns for health checks, reports and retries.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-06-03T21:58:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/bash_scripting/",
+            "url": "https://linux.bradpenney.io/essentials/bash_scripting/",
+            "title": "Overview",
+            "content_html": "A six-article bash scripting series for IT professionals. From your first shebang line to reusable functions \u2014 variables, arguments, conditionals, loops.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-06-03T21:58:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/bash_variables/",
+            "url": "https://linux.bradpenney.io/essentials/bash_variables/",
+            "title": "Variables and Quoting",
+            "content_html": "Bash variables and quoting: assigning and expanding values, double versus single quotes, word splitting and globbing, command substitution, and default values.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-06-03T21:58:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/command_line_overview/",
+            "url": "https://linux.bradpenney.io/essentials/command_line_overview/",
+            "title": "Overview",
+            "content_html": "Orient yourself in the Linux command line. Four articles covering navigation, the filesystem structure, finding files, and getting help when you're stuck.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-06-03T21:58:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/overview/",
+            "url": "https://linux.bradpenney.io/essentials/overview/",
+            "title": "Overview",
+            "content_html": "The Linux commands and concepts behind everyday administration, in five categories: the command line, users and access, text and pipelines, processes, and Bash.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-06-03T21:58:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/system_overview/",
+            "url": "https://linux.bradpenney.io/essentials/system_overview/",
+            "title": "Overview",
+            "content_html": "Every command you run spawns a process. This section starts with processes \u2014 how to see them, manage them, and understand what they're doing on your system.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-06-03T21:58:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/text_pipelines_overview/",
+            "url": "https://linux.bradpenney.io/essentials/text_pipelines_overview/",
+            "title": "Overview",
+            "content_html": "Learn how Linux handles text. Two articles covering pipes, redirection, and grep \u2014 the tools you reach for every time you investigate a Linux system.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-06-03T21:58:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/users_access_overview/",
+            "url": "https://linux.bradpenney.io/essentials/users_access_overview/",
+            "title": "Overview",
+            "content_html": "Linux's permission model in two articles: file permissions, and the users and groups behind them, which together decide every access check on a Linux system.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-06-03T21:58:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/processes/",
+            "url": "https://linux.bradpenney.io/essentials/processes/",
+            "title": "Processes",
+            "content_html": "Linux process management with ps, top and kill: reading process states, finding the process you want, choosing the right signal, and controlling background jobs.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-04-04T18:47:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/essentials/users_and_groups/",
+            "url": "https://linux.bradpenney.io/essentials/users_and_groups/",
+            "title": "Users and Groups",
+            "content_html": "Manage Linux users and groups with useradd, usermod and groupadd: the /etc/passwd and /etc/group files, service accounts, onboarding, and locking an account properly.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-04-04T18:47:00-03:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/day_one/getting_access/",
+            "url": "https://linux.bradpenney.io/day_one/getting_access/",
+            "title": "Getting Access",
+            "content_html": "Connect to a Linux server over SSH with a key or password, check the server's fingerprint, or build a practice server in a VM, WSL2, or the cloud.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-02-03T21:52:00-04:00",
+            "authors": [],
+            "tags": []
+        },
+        {
+            "id": "https://linux.bradpenney.io/day_one/overview/",
+            "url": "https://linux.bradpenney.io/day_one/overview/",
+            "title": "Overview",
+            "content_html": "Linux for developers: connect over SSH, orient yourself on a server, read permissions and logs, find documentation, and follow the production safety rules.",
+            "image": null,
+            "date_modified": "2026-12-22T01:07:57-04:00",
+            "date_published": "2026-02-03T21:52:00-04:00",
+            "authors": [],
+            "tags": []
+        }
+    ]
+}
