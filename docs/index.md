@@ -56,12 +56,6 @@ Three tiers follow Day One. Essentials and Efficiency each have an overview page
 
     The kernel features underneath the commands: namespaces, control groups (cgroups) and capabilities, which every container is built from, plus swap and the out-of-memory (OOM) killer.
 
--   :material-target: **Mastery** *(in progress)*
-
-    ---
-
-    Production Linux for engineers who run infrastructure. It will cover storage and logical volume management (LVM), containers with Podman, system hardening, and performance tuning.
-
 </div>
 
 ## Deep Dives
